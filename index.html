@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>俺のCG見てくれViewer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js ES Modules Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+      "gifenc": "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js",
+      "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.2/lib/three-vrm.module.min.js"
+    }
+  }
+  </script>
+
+  <style>
+    /* カスタムスクロールバー＆レンジスライダーの調整 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #334155;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #6366f1;
+      cursor: pointer;
+      border: 2px solid #e0e7ff;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #818cf8;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #6366f1;
+      cursor: pointer;
+      border: 2px solid #e0e7ff;
+    }
+
+    /* プレビュー背景のチェッカーパターン（キャンバス外の余白用） */
+    .viewport-backdrop {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 65%),
+        linear-gradient(45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0f172a 75%),
+        linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+      background-size: 100% 100%, 24px 24px, 24px 24px, 24px 24px, 24px 24px;
+      background-position: 0 0, 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    /* 透過背景モード時のチェッカーパターン（キャンバス＆モーダル用） */
+    .checker-transparent {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #334155 25%, transparent 25%),
+        linear-gradient(-45deg, #334155 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #334155 75%),
+        linear-gradient(-45deg, transparent 75%, #334155 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- トップヘッダー -->
+  <header class="h-16 shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-3 z-20">
+    <div class="flex items-center gap-3 min-w-0">
+      <!-- 外部画像参照なしのインラインSVGタイトルロゴ -->
+      <div class="flex flex-col justify-center min-w-0">
+        <h1 class="sr-only">俺のCG見てくれViewer</h1>
+        <svg viewBox="0 0 640 130" class="h-9 sm:h-11 w-auto max-w-[62vw] sm:max-w-[340px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)] shrink-0" role="img" aria-label="俺のCG見てくれViewer">
+          <defs>
+            <!-- キューブ＆リング用グラデーション -->
+            <linearGradient id="logo-cube-top" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a5f3fc" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </linearGradient>
+            <linearGradient id="logo-cube-left" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0ea5e9" />
+              <stop offset="100%" stop-color="#1d4ed8" />
+            </linearGradient>
+            <linearGradient id="logo-cube-right" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#9333ea" />
+            </linearGradient>
+            <linearGradient id="logo-ring-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#67e8f9" />
+              <stop offset="45%" stop-color="#0ea5e9" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </linearGradient>
+
+            <!-- テキスト用グラデーション -->
+            <linearGradient id="logo-white-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="75%" stop-color="#f1f5f9" />
+              <stop offset="100%" stop-color="#cbd5e1" />
+            </linearGradient>
+            <linearGradient id="logo-cg-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#a5f3fc" />
+              <stop offset="45%" stop-color="#22d3ee" />
+              <stop offset="100%" stop-color="#0284c7" />
+            </linearGradient>
+            <linearGradient id="logo-viewer-grad" x1="0%" y1="0%" x2="100%" y2="15%">
+              <stop offset="0%" stop-color="#e879f9" />
+              <stop offset="28%" stop-color="#a855f7" />
+              <stop offset="62%" stop-color="#f43f5e" />
+              <stop offset="86%" stop-color="#fb923c" />
+              <stop offset="100%" stop-color="#facc15" />
+            </linearGradient>
+
+            <!-- 共通テキストアウトライン用シェイプ -->
+            <g id="logo-text-shapes" font-family="'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'Inter', sans-serif" font-weight="900" transform="translate(22, 0) skewX(-11)">
+              <text x="102" y="88" font-size="54" letter-spacing="-2">俺</text>
+              <text x="155" y="87" font-size="38">の</text>
+              <text x="195" y="90" font-size="68" letter-spacing="-3">CG</text>
+              <text x="303" y="88" font-size="37" letter-spacing="-3">見てくれ</text>
+              <text x="436" y="90" font-size="68" letter-spacing="-3">V</text>
+              <text x="480" y="88" font-size="48" letter-spacing="-1.5">iewer</text>
+            </g>
+          </defs>
+
+          <!-- 1. ステッカー風の白＆黒 外周ベースプレート -->
+          <g stroke-linejoin="round" stroke-linecap="round">
+            <!-- サイバー背景フレーム -->
+            <path d="M 105 34 L 310 26 L 318 33 L 430 33 L 440 24 L 510 24 L 518 36 L 626 36 L 614 98 L 548 98 L 538 110 L 495 110 L 502 98 L 112 98 Z"
+                  fill="#020617" stroke="#ffffff" stroke-width="8" />
+            <path d="M 105 34 L 310 26 L 318 33 L 430 33 L 440 24 L 510 24 L 518 36 L 626 36 L 614 98 L 548 98 L 538 110 L 495 110 L 502 98 L 112 98 Z"
+                  fill="#0b132b" stroke="#020617" stroke-width="4" />
+
+            <!-- シアン装飾ライン＆斜線パーツ -->
+            <path d="M 326 37 L 424 37 M 522 41 L 617 41 L 608 92 L 544 92" fill="none" stroke="#22d3ee" stroke-width="2.5" opacity="0.85" />
+            <g fill="#22d3ee">
+              <!-- 上部ストライプ -->
+              <polygon points="348,32 355,32 350,41 343,41" />
+              <polygon points="359,32 366,32 361,41 354,41" />
+              <polygon points="370,32 377,32 372,41 365,41" />
+              <polygon points="381,32 388,32 383,41 376,41" />
+              <polygon points="392,32 399,32 394,41 387,41" />
+              <!-- 下部ストライプ -->
+              <polygon points="508,97 515,97 510,106 503,106" />
+              <polygon points="519,97 526,97 521,106 514,106" />
+              <polygon points="530,97 537,97 532,106 525,106" />
+              <polygon points="541,97 548,97 543,106 536,106" />
+            </g>
+            <!-- 左下ブルーアクセントバー -->
+            <polygon points="122,94 252,94 246,102 118,102" fill="#0ea5e9" />
+          </g>
+
+          <!-- 2. 左側3Dキューブ＆軌道リング -->
+          <g>
+            <!-- 軌道リング背面（白縁＋黒縁＋シアン本体） -->
+            <g transform="translate(82, 66) rotate(-18)">
+              <ellipse cx="0" cy="0" rx="72" ry="26" fill="none" stroke="#ffffff" stroke-width="16" />
+              <ellipse cx="0" cy="0" rx="72" ry="26" fill="none" stroke="#020617" stroke-width="11" />
+              <ellipse cx="0" cy="0" rx="72" ry="26" fill="none" stroke="url(#logo-ring-grad)" stroke-width="6" />
+            </g>
+
+            <!-- 小キューブ（右上） -->
+            <g stroke-linejoin="round">
+              <polygon points="88,18 103,26 103,43 88,51 73,43 73,26" fill="#020617" stroke="#ffffff" stroke-width="7" />
+              <polygon points="88,18 103,26 88,34 73,26" fill="url(#logo-cube-top)" stroke="#020617" stroke-width="2.5" />
+              <polygon points="73,26 88,34 88,51 73,43" fill="url(#logo-cube-left)" stroke="#020617" stroke-width="2.5" />
+              <polygon points="88,34 103,26 103,43 88,51" fill="#0284c7" stroke="#020617" stroke-width="2.5" />
+            </g>
+
+            <!-- メイン3Dキューブ -->
+            <g stroke-linejoin="round">
+              <polygon points="62,30 92,47 92,83 62,100 32,83 32,47" fill="#020617" stroke="#ffffff" stroke-width="8" />
+              <polygon points="62,30 92,47 62,64 32,47" fill="url(#logo-cube-top)" stroke="#020617" stroke-width="3" />
+              <polygon points="32,47 62,64 62,100 32,83" fill="url(#logo-cube-left)" stroke="#020617" stroke-width="3" />
+              <polygon points="62,64 92,47 92,83 62,100" fill="url(#logo-cube-right)" stroke="#020617" stroke-width="3" />
+            </g>
+
+            <!-- 軌道リング前面アーク（キューブの手前を通る表現） -->
+            <g transform="translate(82, 66) rotate(-18)">
+              <path d="M -71 3 A 72 26 0 0 0 24 24" fill="none" stroke="#020617" stroke-width="11" stroke-linecap="round" />
+              <path d="M -71 3 A 72 26 0 0 0 24 24" fill="none" stroke="url(#logo-ring-grad)" stroke-width="6" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- 3. ロゴテキスト（白外枠 → 黒縁取り → グラデーション塗りの3層構造） -->
+          <use href="#logo-text-shapes" fill="none" stroke="#ffffff" stroke-width="16" stroke-linejoin="round" />
+          <use href="#logo-text-shapes" fill="none" stroke="#020617" stroke-width="9.5" stroke-linejoin="round" />
+          <g font-family="'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'Inter', sans-serif" font-weight="900" transform="translate(22, 0) skewX(-11)">
+            <text x="102" y="88" font-size="54" letter-spacing="-2" fill="url(#logo-white-grad)">俺</text>
+            <text x="155" y="87" font-size="38" fill="url(#logo-white-grad)">の</text>
+            <text x="195" y="90" font-size="68" letter-spacing="-3" fill="url(#logo-cg-grad)">CG</text>
+            <text x="303" y="88" font-size="37" letter-spacing="-3" fill="url(#logo-white-grad)">見てくれ</text>
+            <text x="436" y="90" font-size="68" letter-spacing="-3" fill="url(#logo-viewer-grad)">V</text>
+            <text x="480" y="88" font-size="48" letter-spacing="-1.5" fill="url(#logo-viewer-grad)">iewer</text>
+          </g>
+        </svg>
+        <p id="model-name-badge" class="text-[10px] text-slate-400 truncate pl-1 -mt-0.5">サンプル: アストロラーベ・アーティファクト</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- モデル読み込みボタン -->
+      <label for="file-input" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-xs sm:text-sm font-medium text-white transition shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+        <span class="hidden sm:inline">モデルを開く</span>
+        <span class="sm:hidden">開く</span>
+      </label>
+      <input id="file-input" type="file" accept=".glb,.gltf,.vrm,.obj,.stl" class="hidden" />
+
+      <!-- サンプルに戻すボタン -->
+      <button id="btn-load-sample" type="button" title="サンプルモデルを表示" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition">
+        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+        </svg>
+        <span class="hidden md:inline">サンプル</span>
+      </button>
+
+      <!-- サイドパネル折りたたみトグル -->
+      <button id="btn-toggle-panel" type="button" title="操作パネルの表示切替" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition">
+        <svg id="icon-panel-toggle" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+        </svg>
+        <span class="hidden sm:inline">設定パネル</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- メインワークスペース -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 relative overflow-hidden">
+
+    <!-- 左側: 3Dプレビューエリア -->
+    <main id="viewport-wrapper" class="flex-1 relative viewport-backdrop flex items-center justify-center p-2 sm:p-4 overflow-hidden min-h-[45vh]">
+      <!-- レンダリングキャンバス（アスペクト比維持＆内部解像度独立） -->
+      <canvas id="three-canvas" class="rounded-xl shadow-2xl ring-1 ring-slate-700/80 block cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- 左上HUD: 解像度・角度ステータス（録画には映らない） -->
+      <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none z-10">
+        <div class="px-2.5 py-1 rounded-lg bg-slate-900/80 backdrop-blur-md border border-slate-700/70 text-[11px] font-mono text-slate-300 flex items-center gap-2 shadow">
+          <span id="hud-resolution" class="text-cyan-400 font-semibold">1280×720</span>
+          <span class="text-slate-600">|</span>
+          <span>角度: <strong id="hud-angle" class="text-white">0.0°</strong></span>
+          <span class="text-slate-600">|</span>
+          <span id="hud-speed">45.0°/s</span>
+        </div>
+      </div>
+
+      <!-- 左下クイック操作バー（録画には映らない） -->
+      <div class="absolute bottom-3 left-3 flex items-center gap-2 z-10">
+        <button id="btn-hud-play" type="button" title="再生 / 一時停止 (Space)" class="p-2.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 text-white shadow-lg transition">
+          <!-- Pause Icon (初期状態は再生中) -->
+          <svg id="icon-hud-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
+          </svg>
+          <svg id="icon-hud-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </button>
+        <button id="btn-hud-reset-cam" type="button" title="カメラ位置をリセット" class="px-3 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 text-xs text-slate-200 shadow-lg transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+          </svg>
+          <span>視点リセット</span>
+        </button>
+      </div>
+
+      <!-- 録画中インジケーター（Canvas外オーバーレイのため録画映像には映らない） -->
+      <div id="recording-indicator" class="hidden absolute top-3 right-3 z-20 bg-slate-900/90 backdrop-blur-md border border-red-500/60 rounded-xl px-3.5 py-2.5 shadow-xl shadow-red-950/40 min-w-[210px]">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+            </span>
+            <span id="rec-mode-label" class="text-xs font-bold text-red-400 tracking-wide">REC</span>
+          </div>
+          <span id="rec-timer" class="text-xs font-mono font-semibold text-white">00:00.0</span>
+        </div>
+
+        <!-- 1周自動録画時の進捗バー -->
+        <div id="rec-progress-container" class="hidden mt-2">
+          <div class="flex justify-between text-[10px] font-mono text-slate-300 mb-1">
+            <span id="rec-progress-pct">0%</span>
+            <span id="rec-remaining-deg">残り 360.0°</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="rec-progress-bar" class="h-full bg-gradient-to-r from-red-500 to-amber-400 transition-all duration-75" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button id="btn-overlay-stop-rec" type="button" class="mt-2.5 w-full py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white transition">
+          録画を停止して保存
+        </button>
+      </div>
+
+      <!-- GIF生成・エンコード進捗オーバーレイ -->
+      <div id="gif-progress-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-30 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-4 h-4 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin"></div>
+              <span id="gif-progress-title" class="text-sm font-bold text-white">GIFを生成中...</span>
+            </div>
+            <span id="gif-progress-pct" class="text-xs font-mono font-bold text-amber-400">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="gif-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-75" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span id="gif-progress-phase">フレームをキャプチャ中</span>
+            <span id="gif-progress-frames">0 / 0 フレーム</span>
+          </div>
+          <button id="btn-cancel-gif" type="button" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition">
+            キャンセル
+          </button>
+        </div>
+      </div>
+
+      <!-- 読み込み中ローダー -->
+      <div id="loading-overlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm z-30 flex flex-col items-center justify-center gap-3">
+        <div class="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin"></div>
+        <p id="loading-text" class="text-sm font-medium text-slate-200">3Dモデルを読み込み中...</p>
+      </div>
+    </main>
+
+    <!-- 右側: 操作パネル -->
+    <aside id="control-panel" class="w-full lg:w-[360px] xl:w-[390px] shrink-0 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 overflow-y-auto max-h-[48vh] lg:max-h-none transition-all duration-200 z-10">
+      <div class="p-4 space-y-5">
+
+        <!-- セクション1: 動画録画・GIF書き出し -->
+        <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+              </svg>
+              動画録画・GIF書き出し
+            </h2>
+            <span id="rec-status-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-medium">待機中</span>
+          </div>
+
+          <!-- 出力モード切替タブ（動画 / GIF） -->
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-700/80">
+            <button id="tab-export-video" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition">
+              動画 (WebM/MP4)
+            </button>
+            <button id="tab-export-gif" type="button" class="py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
+              GIFアニメーション
+            </button>
+          </div>
+
+          <!-- パネルA: 動画録画 (WebM / MP4) -->
+          <div id="panel-export-video" class="space-y-3">
+            <!-- メイン録画ボタン2種 -->
+            <div class="grid grid-cols-1 gap-2">
+              <button id="btn-record-360" type="button" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-rose-950/30 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+                <span>ちょうど1周 (360°) 自動録画</span>
+              </button>
+
+              <button id="btn-record-manual" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span id="btn-record-manual-label">通常録画を開始（手動停止）</span>
+              </button>
+            </div>
+
+            <!-- 出力解像度・FPS・フォーマット -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div class="col-span-2">
+                <label for="select-resolution" class="block text-[11px] text-slate-400 mb-1">出力解像度・アスペクト比</label>
+                <select id="select-resolution" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                  <option value="1280x720" selected>16:9 HD (1280 × 720)</option>
+                  <option value="1920x1080">16:9 FullHD (1920 × 1080)</option>
+                  <option value="1080x1080">1:1 正方形 (1080 × 1080)</option>
+                  <option value="720x1280">9:16 縦長 (720 × 1280)</option>
+                  <option value="window">ウィンドウサイズに合わせる</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="select-fps" class="block text-[11px] text-slate-400 mb-1">フレームレート</label>
+                <select id="select-fps" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                  <option value="30">30 fps</option>
+                  <option value="60" selected>60 fps</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="select-format" class="block text-[11px] text-slate-400 mb-1">保存フォーマット</label>
+                <select id="select-format" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                  <!-- JSで対応フォーマットを自動検出して挿入 -->
+                </select>
+              </div>
+            </div>
+
+            <p id="est-duration-hint" class="text-[11px] text-slate-400 bg-slate-900/70 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+              <span>1周 (360°) の予想録画時間:</span>
+              <strong id="est-duration-val" class="text-cyan-400 font-mono">8.0 秒</strong>
+            </p>
+          </div>
+
+          <!-- パネルB: GIFアニメーション書き出し -->
+          <div id="panel-export-gif" class="hidden space-y-3">
+            <!-- GIF書き出しボタン2種 -->
+            <div class="grid grid-cols-1 gap-2">
+              <button id="btn-gif-360" type="button" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white text-sm font-bold shadow-lg shadow-amber-950/30 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+                <span>ちょうど1周 (360°) GIF書き出し</span>
+              </button>
+
+              <button id="btn-gif-manual" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span id="btn-gif-manual-label">手動キャプチャでGIF書き出し</span>
+              </button>
+            </div>
+
+            <!-- 品質プリセット -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-slate-400">品質プリセット</span>
+                <span id="gif-preset-badge" class="text-[10px] font-mono text-amber-400">標準</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-gif-preset="light" class="btn-gif-preset py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition">軽量</button>
+                <button type="button" data-gif-preset="standard" class="btn-gif-preset py-1.5 rounded-lg bg-amber-600 text-white border border-amber-500 text-[11px] font-bold transition">標準</button>
+                <button type="button" data-gif-preset="high" class="btn-gif-preset py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition">高画質</button>
+                <button type="button" data-gif-preset="custom" class="btn-gif-preset py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition">カスタム</button>
+              </div>
+            </div>
+
+            <!-- 詳細品質設定 -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div class="col-span-2">
+                <label for="select-gif-aspect" class="block text-[11px] text-slate-400 mb-1">アスペクト比</label>
+                <select id="select-gif-aspect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="16:9" selected>16:9 横長</option>
+                  <option value="1:1">1:1 正方形</option>
+                  <option value="4:3">4:3 標準</option>
+                  <option value="4:5">4:5 縦長 (SNS向け)</option>
+                  <option value="9:16">9:16 縦長 (ショート)</option>
+                  <option value="window">ウィンドウサイズに合わせる</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="select-gif-width" class="block text-[11px] text-slate-400 mb-1">出力幅 (比率維持)</label>
+                <select id="select-gif-width" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="320">320 px</option>
+                  <option value="480" selected>480 px</option>
+                  <option value="640">640 px</option>
+                  <option value="800">800 px</option>
+                  <option value="1024">1024 px</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="select-gif-fps" class="block text-[11px] text-slate-400 mb-1">フレームレート</label>
+                <select id="select-gif-fps" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="10">10 fps</option>
+                  <option value="12">12 fps</option>
+                  <option value="15" selected>15 fps</option>
+                  <option value="20">20 fps</option>
+                  <option value="24">24 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="40">40 fps</option>
+                  <option value="50">50 fps</option>
+                  <option value="60">60 fps (最大)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="select-gif-colors" class="block text-[11px] text-slate-400 mb-1">色数 (パレット)</label>
+                <select id="select-gif-colors" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="32">32 色 (最軽量)</option>
+                  <option value="64">64 色 (軽量)</option>
+                  <option value="128" selected>128 色 (標準)</option>
+                  <option value="256">256 色 (最高画質)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="select-gif-loop" class="block text-[11px] text-slate-400 mb-1">ループ設定</label>
+                <select id="select-gif-loop" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="0" selected>無限ループ</option>
+                  <option value="-1">1回のみ再生</option>
+                </select>
+              </div>
+
+              <div class="col-span-2">
+                <label for="select-gif-dither" class="block text-[11px] text-slate-400 mb-1">ディザリング（階調の滑らかさ）</label>
+                <select id="select-gif-dither" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="none">なし（軽量・シャープ）</option>
+                  <option value="floyd" selected>フロイド・スタインバーグ（自然な階調）</option>
+                  <option value="bayer">オーダード Bayer 4×4（ちらつき少ない）</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- GIF予想出力情報 -->
+            <div class="text-[11px] text-slate-400 bg-slate-900/70 rounded-lg px-2.5 py-2 space-y-1">
+              <div class="flex items-center justify-between">
+                <span>出力サイズ:</span>
+                <strong id="gif-est-size" class="text-amber-300 font-mono">480 × 270 px</strong>
+              </div>
+              <div class="flex items-center justify-between">
+                <span>1周 (360°) 総フレーム数:</span>
+                <strong id="gif-est-frames" class="text-cyan-400 font-mono">120 フレーム (8.0 秒)</strong>
+              </div>
+              <div class="flex items-center justify-between">
+                <span>予測ファイルサイズ (目安):</span>
+                <strong id="gif-est-filesize" class="text-emerald-400 font-mono">約 2.1 MB</strong>
+              </div>
+              <div id="gif-transparent-badge" class="hidden pt-1 border-t border-slate-800 flex items-center justify-between text-cyan-300">
+                <span>透過GIFモード:</span>
+                <strong class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/50">背景透過ON</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- セクション2: 回転コントロール -->
+        <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
+              </svg>
+              回転コントロール
+            </h2>
+            <button id="btn-toggle-play" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+              一時停止
+            </button>
+          </div>
+
+          <!-- 回転速度スライダー＆数値入力 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="input-speed-num" class="text-xs text-slate-300">回転速度 (deg/s)</label>
+              <div class="flex items-center gap-1">
+                <input id="input-speed-num" type="number" step="0.5" min="-360" max="360" value="45" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs font-mono text-white focus:outline-none focus:border-indigo-500" />
+                <span class="text-[11px] text-slate-400">°/秒</span>
+              </div>
+            </div>
+            <input id="input-speed-range" type="range" min="-360" max="360" step="0.5" value="45" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500">
+              <span>-360° (逆)</span>
+              <span>0°</span>
+              <span>+360° (正)</span>
+            </div>
+          </div>
+
+          <!-- 速度プリセット（ワンクリック） -->
+          <div class="space-y-1.5">
+            <span class="block text-[11px] text-slate-400">クイック速度</span>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-speed="15" class="btn-speed-preset py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition">低速</button>
+              <button type="button" data-speed="45" class="btn-speed-preset py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition">標準</button>
+              <button type="button" data-speed="120" class="btn-speed-preset py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition">高速</button>
+              <button id="btn-reverse-speed" type="button" class="py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-600/40 border border-slate-700 hover:border-indigo-500 text-[11px] text-indigo-300 transition">逆回転 ⇄</button>
+            </div>
+          </div>
+
+          <!-- 1周あたりの秒数プリセット -->
+          <div class="space-y-1.5">
+            <span class="block text-[11px] text-slate-400">1周（360°）の秒数で指定</span>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-loop-sec="4" class="btn-loop-sec py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-cyan-300 transition">4秒</button>
+              <button type="button" data-loop-sec="6" class="btn-loop-sec py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-cyan-300 transition">6秒</button>
+              <button type="button" data-loop-sec="10" class="btn-loop-sec py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-cyan-300 transition">10秒</button>
+              <button type="button" data-loop-sec="15" class="btn-loop-sec py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-cyan-300 transition">15秒</button>
+            </div>
+          </div>
+
+          <!-- 回転軸の選択 -->
+          <div class="space-y-1.5">
+            <span class="block text-[11px] text-slate-400">回転軸</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-axis="y" class="btn-axis py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold border border-indigo-500 transition">Y軸 (水平)</button>
+              <button type="button" data-axis="x" class="btn-axis py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">X軸 (縦)</button>
+              <button type="button" data-axis="z" class="btn-axis py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">Z軸 (ロール)</button>
+            </div>
+          </div>
+
+          <!-- 回転の中心点（ピボット）調整 -->
+          <div class="space-y-2 pt-2 border-t border-slate-700/60">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">回転の中心点 (ピボット)</span>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1 cursor-pointer text-[11px] text-slate-300" title="回転中心に十字マーカーを表示（録画・GIF出力時は自動で非表示になります）">
+                  <input id="toggle-pivot-marker" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-0 focus:ring-offset-0 w-3.5 h-3.5 accent-amber-500 cursor-pointer" />
+                  <span>中心点表示</span>
+                </label>
+                <button id="btn-reset-pivot" type="button" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-300 transition">リセット</button>
+              </div>
+            </div>
+
+            <!-- X / Y / Z ピボットスライダー -->
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-4 text-[11px] font-mono font-bold text-rose-400">X</span>
+                <input id="input-pivot-x" type="range" min="-2" max="2" step="0.02" value="0" class="flex-1" />
+                <span id="val-pivot-x" class="w-11 text-right text-[11px] font-mono text-slate-300">0.00</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-4 text-[11px] font-mono font-bold text-emerald-400">Y</span>
+                <input id="input-pivot-y" type="range" min="-2" max="2" step="0.02" value="0" class="flex-1" />
+                <span id="val-pivot-y" class="w-11 text-right text-[11px] font-mono text-slate-300">0.00</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-4 text-[11px] font-mono font-bold text-sky-400">Z</span>
+                <input id="input-pivot-z" type="range" min="-2" max="2" step="0.02" value="0" class="flex-1" />
+                <span id="val-pivot-z" class="w-11 text-right text-[11px] font-mono text-slate-300">0.00</span>
+              </div>
+            </div>
+
+            <!-- ピボット位置クイックプリセット -->
+            <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+              <button id="btn-pivot-origin" type="button" class="py-1 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-200 transition">原点</button>
+              <button id="btn-pivot-center" type="button" class="py-1 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-200 transition">中央</button>
+              <button id="btn-pivot-bottom" type="button" class="py-1 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-200 transition">底面</button>
+              <button id="btn-pivot-top" type="button" class="py-1 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-200 transition">上面</button>
+            </div>
+          </div>
+
+          <!-- 初期向き補正＆リセット -->
+          <div class="space-y-1.5 pt-1 border-t border-slate-700/60">
+            <span class="block text-[11px] text-slate-400">モデルの初期向き補正 / リセット</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="btn-orient-y90" type="button" class="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition">Y +90°</button>
+              <button id="btn-orient-y180" type="button" class="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition">180° 反転</button>
+              <button id="btn-orient-x90" type="button" class="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition">X +90°</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-1">
+              <button id="btn-reset-angle" type="button" class="py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-[11px] text-slate-100 transition">回転角度リセット</button>
+              <button id="btn-reset-camera" type="button" class="py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-[11px] text-slate-100 transition">カメラ位置リセット</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- セクション3: 表示・環境設定 -->
+        <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            表示・環境設定
+          </h2>
+
+          <!-- 背景色＆プリセット -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="input-bg-color" class="text-xs text-slate-300">背景色</label>
+              <div class="flex items-center gap-2">
+                <span id="bg-color-hex" class="text-[11px] font-mono text-slate-400">#1E293B</span>
+                <input id="input-bg-color" type="color" value="#1e293b" class="w-7 h-7 rounded-md cursor-pointer bg-transparent border border-slate-600" />
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-bg="#1e293b" title="ダークグレー" class="btn-bg-preset h-7 rounded-lg bg-[#1e293b] border border-slate-500 hover:scale-105 transition text-[10px] text-slate-200">暗灰</button>
+              <button type="button" data-bg="gradient" title="スタジオ・グラデーション" class="btn-bg-preset h-7 rounded-lg bg-gradient-to-b from-slate-700 to-slate-950 border border-indigo-400/70 hover:scale-105 transition text-[10px] text-indigo-200 font-semibold">グラデ</button>
+              <button type="button" data-bg="#000000" title="ブラック" class="btn-bg-preset h-7 rounded-lg bg-[#000000] border border-slate-600 hover:scale-105 transition text-[10px] text-slate-200">黒</button>
+              <button type="button" data-bg="#ffffff" title="ホワイト" class="btn-bg-preset h-7 rounded-lg bg-[#ffffff] border border-slate-400 hover:scale-105 transition text-[10px] text-slate-900 font-semibold">白</button>
+              <button type="button" data-bg="#00ff00" title="クロマキーグリーン" class="btn-bg-preset h-7 rounded-lg bg-[#00ff00] border border-emerald-300 hover:scale-105 transition text-[10px] text-slate-950 font-bold">緑</button>
+              <button type="button" data-bg="#0000ff" title="クロマキーブルー" class="btn-bg-preset h-7 rounded-lg bg-[#0000ff] border border-blue-300 hover:scale-105 transition text-[10px] text-white font-bold">青</button>
+              <button type="button" data-bg="transparent" title="透過背景（透過GIF対応）" class="btn-bg-preset col-span-2 h-7 rounded-lg checker-transparent border border-cyan-400/80 hover:scale-105 transition text-[10px] text-white font-bold drop-shadow">透過 (GIF対応)</button>
+            </div>
+          </div>
+
+          <!-- ライティング調整 -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-700/60">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">環境光 (Ambient)</span>
+                <span id="val-ambient" class="font-mono text-slate-400">1.0</span>
+              </div>
+              <input id="input-ambient" type="range" min="0" max="3" step="0.1" value="1.0" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">メインライト (Directional)</span>
+                <span id="val-main-light" class="font-mono text-slate-400">2.2</span>
+              </div>
+              <input id="input-main-light" type="range" min="0" max="5" step="0.1" value="2.2" class="w-full" />
+            </div>
+          </div>
+
+          <!-- グリッド・影表示トグル -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-700/60">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-300">グリッド床を表示</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="toggle-grid" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-300">床に影を落とす</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="toggle-shadow" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+              </label>
+            </div>
+
+            <div id="shadow-opacity-row">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400 text-[11px]">影の濃さ</span>
+                <span id="val-shadow-opacity" class="font-mono text-[11px] text-slate-400">0.35</span>
+              </div>
+              <input id="input-shadow-opacity" type="range" min="0.05" max="0.85" step="0.05" value="0.35" class="w-full" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 対応形式＆操作ヒント -->
+        <div class="text-[11px] text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-1">
+          <p class="font-semibold text-slate-300">操作ヒント</p>
+          <p>• 対応形式: <span class="font-mono text-slate-300">.glb / .gltf / .vrm / .obj / .stl</span>（画面へドラッグ＆ドロップで読み込み）</p>
+          <p>• マウス左ドラッグ: 視点回転 / 右ドラッグ: 平行移動 / ホイール: ズーム</p>
+          <p>• <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-200 font-mono">Space</kbd> キーで回転の再生／一時停止</p>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- 画面全体ドラッグ＆ドロップオーバーレイ -->
+  <div id="drop-overlay" class="hidden fixed inset-0 z-50 bg-indigo-950/80 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none">
+    <div class="border-2 border-dashed border-indigo-400 rounded-3xl p-10 max-w-md w-full text-center bg-slate-900/80 shadow-2xl">
+      <svg class="w-14 h-14 text-indigo-400 mx-auto mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+      </svg>
+      <p class="text-lg font-bold text-white">3Dモデルをドロップして読み込み</p>
+      <p class="text-xs text-slate-300 mt-1.5">.glb, .gltf, .vrm, .obj, .stl に対応（ローカル処理・送信なし）</p>
+    </div>
+  </div>
+  <!-- 録画完了プレビューモーダル（動画・GIF両対応） -->
+  <div id="video-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="modal-export-title" class="text-sm font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          録画が完了しました
+        </h3>
+        <button id="btn-close-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-preview-stage" class="p-4 bg-black/60 flex items-center justify-center overflow-hidden">
+        <video id="recorded-video-preview" controls loop autoplay playsinline class="max-h-[55vh] max-w-full rounded-lg shadow-lg"></video>
+        <img id="recorded-gif-preview" alt="生成されたGIFプレビュー" class="hidden max-h-[55vh] max-w-full rounded-lg shadow-lg object-contain" />
+      </div>
+      <div class="px-4 py-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+        <span id="recorded-file-info" class="text-xs text-slate-400 font-mono"></span>
+        <div class="flex items-center gap-2">
+          <button id="btn-close-modal-2" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">閉じる</button>
+          <a id="btn-download-video" href="#" download="turntable.webm" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            もう一度保存
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知コンテナ -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- メインアプリケーションロジック (ES Module) -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { GIFEncoder, quantize, applyPalette } from 'gifenc';
+    import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+    // =========================================================================
+    // 1. アプリケーション状態管理
+    // =========================================================================
+    const state = {
+      isPlaying: true,
+      speedDegPerSec: 45,                // 回転速度（度/秒）
+      rotationAxis: 'y',                 // 'x' | 'y' | 'z'
+      currentAngleDeg: 0,                // 現在の回転角度（度）
+      pivotOffset: { x: 0, y: 0, z: 0 }, // モデルの回転中心点オフセット
+      showPivotMarker: false,            // 回転中心マーカー表示フラグ
+      resolutionMode: '1280x720',
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      fps: 60,
+      selectedMimeType: '',
+      bgMode: '#1e293b',
+      showGrid: true,
+      showShadow: true,
+      shadowOpacity: 0.35,
+
+      // 録画状態
+      isRecording: false,
+      recordingMode: null,               // '360' | 'manual' | 'gif-manual'
+      recStartTime: 0,
+      recAccumulatedDeg: 0,
+      wasPlayingBeforeRec: true,
+
+      // GIF書き出し設定・状態
+      exportTab: 'video',                // 'video' | 'gif'
+      gifPreset: 'standard',
+      gifAspect: '16:9',                 // '16:9' | '1:1' | '4:3' | '4:5' | '9:16' | 'window'
+      gifWidth: 480,
+      gifFps: 15,
+      gifColors: 128,
+      gifLoop: 0,                        // 0: 無限, -1: 1回のみ
+      gifDither: 'floyd',                // 'none' | 'floyd' | 'bayer'
+      isGifEncoding: false,
+      gifCancelRequested: false,
+      gifManualFrames: [],
+      gifLastCaptureTime: 0,
+      gifCaptureW: 480,
+      gifCaptureH: 270,
+
+      currentModelName: 'sample',
+      lastExportObjectUrl: null
+    };
+
+    // =========================================================================
+    // 2. DOM要素の参照
+    // =========================================================================
+    const el = {
+      // ヘッダー
+      modelNameBadge: document.getElementById('model-name-badge'),
+      fileInput: document.getElementById('file-input'),
+      btnLoadSample: document.getElementById('btn-load-sample'),
+      btnTogglePanel: document.getElementById('btn-toggle-panel'),
+      controlPanel: document.getElementById('control-panel'),
+
+      // ビューポート & HUD
+      viewportWrapper: document.getElementById('viewport-wrapper'),
+      canvas: document.getElementById('three-canvas'),
+      hudResolution: document.getElementById('hud-resolution'),
+      hudAngle: document.getElementById('hud-angle'),
+      hudSpeed: document.getElementById('hud-speed'),
+      btnHudPlay: document.getElementById('btn-hud-play'),
+      iconHudPause: document.getElementById('icon-hud-pause'),
+      iconHudPlay: document.getElementById('icon-hud-play'),
+      btnHudResetCam: document.getElementById('btn-hud-reset-cam'),
+
+      // 録画・GIF進捗オーバーレイ
+      recordingIndicator: document.getElementById('recording-indicator'),
+      recModeLabel: document.getElementById('rec-mode-label'),
+      recTimer: document.getElementById('rec-timer'),
+      recProgressContainer: document.getElementById('rec-progress-container'),
+      recProgressPct: document.getElementById('rec-progress-pct'),
+      recRemainingDeg: document.getElementById('rec-remaining-deg'),
+      recProgressBar: document.getElementById('rec-progress-bar'),
+      btnOverlayStopRec: document.getElementById('btn-overlay-stop-rec'),
+
+      gifProgressOverlay: document.getElementById('gif-progress-overlay'),
+      gifProgressTitle: document.getElementById('gif-progress-title'),
+      gifProgressPct: document.getElementById('gif-progress-pct'),
+      gifProgressBar: document.getElementById('gif-progress-bar'),
+      gifProgressPhase: document.getElementById('gif-progress-phase'),
+      gifProgressFrames: document.getElementById('gif-progress-frames'),
+      btnCancelGif: document.getElementById('btn-cancel-gif'),
+
+      loadingOverlay: document.getElementById('loading-overlay'),
+      loadingText: document.getElementById('loading-text'),
+      dropOverlay: document.getElementById('drop-overlay'),
+
+      // 書き出しセクション
+      recStatusPill: document.getElementById('rec-status-pill'),
+      tabExportVideo: document.getElementById('tab-export-video'),
+      tabExportGif: document.getElementById('tab-export-gif'),
+      panelExportVideo: document.getElementById('panel-export-video'),
+      panelExportGif: document.getElementById('panel-export-gif'),
+
+      // 動画録画
+      btnRecord360: document.getElementById('btn-record-360'),
+      btnRecordManual: document.getElementById('btn-record-manual'),
+      btnRecordManualLabel: document.getElementById('btn-record-manual-label'),
+      selectResolution: document.getElementById('select-resolution'),
+      selectFps: document.getElementById('select-fps'),
+      selectFormat: document.getElementById('select-format'),
+      estDurationVal: document.getElementById('est-duration-val'),
+
+      // GIF書き出し
+      btnGif360: document.getElementById('btn-gif-360'),
+      btnGifManual: document.getElementById('btn-gif-manual'),
+      btnGifManualLabel: document.getElementById('btn-gif-manual-label'),
+      gifPresetBadge: document.getElementById('gif-preset-badge'),
+      selectGifAspect: document.getElementById('select-gif-aspect'),
+      selectGifWidth: document.getElementById('select-gif-width'),
+      selectGifFps: document.getElementById('select-gif-fps'),
+      selectGifColors: document.getElementById('select-gif-colors'),
+      selectGifLoop: document.getElementById('select-gif-loop'),
+      selectGifDither: document.getElementById('select-gif-dither'),
+      gifEstSize: document.getElementById('gif-est-size'),
+      gifEstFrames: document.getElementById('gif-est-frames'),
+      gifEstFileSize: document.getElementById('gif-est-filesize'),
+      gifTransparentBadge: document.getElementById('gif-transparent-badge'),
+
+      // 回転コントロール
+      btnTogglePlay: document.getElementById('btn-toggle-play'),
+      inputSpeedNum: document.getElementById('input-speed-num'),
+      inputSpeedRange: document.getElementById('input-speed-range'),
+      btnReverseSpeed: document.getElementById('btn-reverse-speed'),
+
+      // ピボット調整
+      togglePivotMarker: document.getElementById('toggle-pivot-marker'),
+      btnResetPivot: document.getElementById('btn-reset-pivot'),
+      inputPivotX: document.getElementById('input-pivot-x'),
+      inputPivotY: document.getElementById('input-pivot-y'),
+      inputPivotZ: document.getElementById('input-pivot-z'),
+      valPivotX: document.getElementById('val-pivot-x'),
+      valPivotY: document.getElementById('val-pivot-y'),
+      valPivotZ: document.getElementById('val-pivot-z'),
+      btnPivotOrigin: document.getElementById('btn-pivot-origin'),
+      btnPivotCenter: document.getElementById('btn-pivot-center'),
+      btnPivotBottom: document.getElementById('btn-pivot-bottom'),
+      btnPivotTop: document.getElementById('btn-pivot-top'),
+
+      // 向き補正＆リセット
+      btnOrientY90: document.getElementById('btn-orient-y90'),
+      btnOrientY180: document.getElementById('btn-orient-y180'),
+      btnOrientX90: document.getElementById('btn-orient-x90'),
+      btnResetAngle: document.getElementById('btn-reset-angle'),
+      btnResetCamera: document.getElementById('btn-reset-camera'),
+
+      // 表示・環境設定
+      inputBgColor: document.getElementById('input-bg-color'),
+      bgColorHex: document.getElementById('bg-color-hex'),
+      inputAmbient: document.getElementById('input-ambient'),
+      valAmbient: document.getElementById('val-ambient'),
+      inputMainLight: document.getElementById('input-main-light'),
+      valMainLight: document.getElementById('val-main-light'),
+      toggleGrid: document.getElementById('toggle-grid'),
+      toggleShadow: document.getElementById('toggle-shadow'),
+      shadowOpacityRow: document.getElementById('shadow-opacity-row'),
+      inputShadowOpacity: document.getElementById('input-shadow-opacity'),
+      valShadowOpacity: document.getElementById('val-shadow-opacity'),
+
+      // プレビューモーダル & トースト
+      videoModal: document.getElementById('video-modal'),
+      modalPreviewStage: document.getElementById('modal-preview-stage'),
+      modalExportTitle: document.getElementById('modal-export-title'),
+      recordedVideoPreview: document.getElementById('recorded-video-preview'),
+      recordedGifPreview: document.getElementById('recorded-gif-preview'),
+      recordedFileInfo: document.getElementById('recorded-file-info'),
+      btnDownloadVideo: document.getElementById('btn-download-video'),
+      btnCloseModal: document.getElementById('btn-close-modal'),
+      btnCloseModal2: document.getElementById('btn-close-modal-2'),
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    // =========================================================================
+    // 3. ユーティリティ関数（トースト通知・フォーマット整形など）
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-800/95 border-slate-600 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/70 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/70 text-rose-100'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      el.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function formatDuration(ms) {
+      const totalSec = ms / 1000;
+      const min = Math.floor(totalSec / 60);
+      const sec = Math.floor(totalSec % 60);
+      const tenth = Math.floor((totalSec * 10) % 10);
+      return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${tenth}`;
+    }
+
+    function sanitizeFilename(name) {
+      return (name || 'model').replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_\-\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/g, '_');
+    }
+
+    function sleepFrame() {
+      return new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    // =========================================================================
+    // 4. Three.js シーン・レンダラー・ライト・ピボットマーカー構築
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({
+      canvas: el.canvas,
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(state.bgMode);
+
+    // スタジオ風グラデーション背景テクスチャ
+    function createGradientBgTexture() {
+      const c = document.createElement('canvas');
+      c.width = 2;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0, '#334155');
+      grad.addColorStop(0.55, '#1e293b');
+      grad.addColorStop(1, '#020617');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 2, 512);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const gradientBgTexture = createGradientBgTexture();
+
+    function setBgColor(value) {
+      state.bgMode = value;
+      const isTransparent = value === 'transparent';
+
+      el.canvas.classList.toggle('checker-transparent', isTransparent);
+      el.gifTransparentBadge.classList.toggle('hidden', !isTransparent);
+
+      if (isTransparent) {
+        scene.background = null;
+        el.bgColorHex.textContent = 'TRANSPARENT';
+      } else if (value === 'gradient') {
+        scene.background = gradientBgTexture;
+        el.bgColorHex.textContent = 'GRADIENT';
+      } else {
+        scene.background = new THREE.Color(value);
+        el.inputBgColor.value = value;
+        el.bgColorHex.textContent = value.toUpperCase();
+      }
+      updateGridColors();
+      updateGifEstimate();
+    }
+
+    // 環境マップ（PBRマテリアルの金属・反射表現を美しく見せる）
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmremGenerator.dispose();
+
+    // カメラ & OrbitControls
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.05, 200);
+    camera.position.set(0, 1.4, 4.2);
+
+    const controls = new OrbitControls(camera, el.canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 0.3;
+    controls.maxDistance = 50;
+
+    // デフォルトカメラ位置（視点リセット用）
+    const defaultCameraPos = new THREE.Vector3(0, 1.4, 4.2);
+    const defaultControlsTarget = new THREE.Vector3(0, 0, 0);
+
+    // ライティング
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.0);
+    scene.add(ambientLight);
+
+    const mainLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    mainLight.position.set(4, 6, 5);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.width = 2048;
+    mainLight.shadow.mapSize.height = 2048;
+    mainLight.shadow.camera.near = 0.5;
+    mainLight.shadow.camera.far = 25;
+    mainLight.shadow.camera.left = -3.5;
+    mainLight.shadow.camera.right = 3.5;
+    mainLight.shadow.camera.top = 3.5;
+    mainLight.shadow.camera.bottom = -3.5;
+    mainLight.shadow.bias = -0.0005;
+    mainLight.shadow.normalBias = 0.02;
+    mainLight.shadow.radius = 3;
+    scene.add(mainLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.1);
+    rimLight.position.set(-5, 3, -4);
+    scene.add(rimLight);
+
+    // 接地感のある影を受ける透明な床メッシュ（ShadowMaterial）
+    const shadowFloorMat = new THREE.ShadowMaterial({
+      color: 0x000000,
+      opacity: state.shadowOpacity
+    });
+    const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), shadowFloorMat);
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.y = -1.1;
+    shadowFloor.receiveShadow = true;
+    shadowFloor.visible = state.showShadow;
+    scene.add(shadowFloor);
+
+    // グリッド床（背景の明るさに応じて格子線が見やすい色へ自動調整）
+    let gridHelper = null;
+    let gridY = -1.1;
+
+    function updateGridColors() {
+      let isLightBg = false;
+      if (state.bgMode !== 'gradient' && state.bgMode !== 'transparent') {
+        const c = new THREE.Color(state.bgMode);
+        const luminance = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+        isLightBg = luminance > 0.55;
+      }
+
+      const centerColor = isLightBg ? 0x475569 : 0x94a3b8;
+      const gridColor = isLightBg ? 0x94a3b8 : 0x475569;
+
+      if (gridHelper) {
+        gridY = gridHelper.position.y;
+        scene.remove(gridHelper);
+        gridHelper.geometry.dispose();
+        gridHelper.material.dispose();
+      }
+
+      gridHelper = new THREE.GridHelper(10, 20, centerColor, gridColor);
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = isLightBg ? 0.65 : 0.75;
+      gridHelper.position.y = gridY;
+      gridHelper.visible = state.showGrid;
+      scene.add(gridHelper);
+    }
+    updateGridColors();
+
+    // モデル階層構造:
+    // scene -> turntableGroup (ピボット位置で回転) -> pivotGroup (逆オフセット) -> orientGroup (初期向き補正) -> モデル
+    const turntableGroup = new THREE.Group();
+    const pivotGroup = new THREE.Group();
+    const orientGroup = new THREE.Group();
+    turntableGroup.add(pivotGroup);
+    pivotGroup.add(orientGroup);
+    scene.add(turntableGroup);
+
+    // 透視型3Dピボットマーカー（モデル内部でも見える）
+    const pivotMarkerGroup = new THREE.Group();
+    {
+      const sphereGeo = new THREE.SphereGeometry(0.045, 16, 16);
+      const sphereMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, depthTest: false, transparent: true, opacity: 0.95 });
+      const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+      sphere.renderOrder = 999;
+      pivotMarkerGroup.add(sphere);
+
+      const makeAxisLine = (dir, color) => {
+        const geo = new THREE.BufferGeometry().setFromPoints([
+          dir.clone().multiplyScalar(-0.35),
+          dir.clone().multiplyScalar(0.35)
+        ]);
+        const mat = new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 });
+        const line = new THREE.Line(geo, mat);
+        line.renderOrder = 999;
+        return line;
+      };
+      pivotMarkerGroup.add(makeAxisLine(new THREE.Vector3(1, 0, 0), 0xf43f5e));
+      pivotMarkerGroup.add(makeAxisLine(new THREE.Vector3(0, 1, 0), 0x10b981));
+      pivotMarkerGroup.add(makeAxisLine(new THREE.Vector3(0, 0, 1), 0x38bdf8));
+    }
+    pivotMarkerGroup.visible = state.showPivotMarker;
+    turntableGroup.add(pivotMarkerGroup);
+
+    // 現在モデルの正規化済みバウンディングボックス情報
+    const currentModelBounds = {
+      center: new THREE.Vector3(0, 0, 0),
+      min: new THREE.Vector3(-1, -1, -1),
+      max: new THREE.Vector3(1, 1, 1)
+    };
+
+    // =========================================================================
+    // 5. 回転・ピボット・カメラ制御関数
+    // =========================================================================
+    function setPlayState(playing) {
+      state.isPlaying = Boolean(playing);
+      el.btnTogglePlay.textContent = state.isPlaying ? '一時停止' : '再生';
+      el.iconHudPause.classList.toggle('hidden', !state.isPlaying);
+      el.iconHudPlay.classList.toggle('hidden', state.isPlaying);
+    }
+
+    function setSpeed(val) {
+      let v = parseFloat(val);
+      if (!Number.isFinite(v)) v = 0;
+      v = Math.max(-360, Math.min(360, v));
+      state.speedDegPerSec = v;
+
+      el.inputSpeedRange.value = String(v);
+      el.inputSpeedNum.value = String(Number(v.toFixed(1)));
+      el.hudSpeed.textContent = `${v.toFixed(1)}°/s`;
+
+      const absV = Math.abs(v);
+      el.estDurationVal.textContent = absV < 0.01 ? '停止中' : `${(360 / absV).toFixed(1)} 秒`;
+      updateGifEstimate();
+    }
+
+    function setAxis(axis) {
+      if (!['x', 'y', 'z'].includes(axis)) return;
+      state.rotationAxis = axis;
+      document.querySelectorAll('.btn-axis').forEach((btn) => {
+        const active = btn.dataset.axis === axis;
+        btn.className = active
+          ? 'btn-axis py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold border border-indigo-500 transition'
+          : 'btn-axis py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition';
+      });
+      applyTurntableAngle(state.currentAngleDeg);
+    }
+
+    function setPivot(x, y, z) {
+      const clamp = (n) => Math.max(-2, Math.min(2, Number(n) || 0));
+      const px = clamp(x);
+      const py = clamp(y);
+      const pz = clamp(z);
+
+      state.pivotOffset = { x: px, y: py, z: pz };
+      turntableGroup.position.set(px, py, pz);
+      pivotGroup.position.set(-px, -py, -pz);
+
+      el.inputPivotX.value = String(px);
+      el.inputPivotY.value = String(py);
+      el.inputPivotZ.value = String(pz);
+      el.valPivotX.textContent = px.toFixed(2);
+      el.valPivotY.textContent = py.toFixed(2);
+      el.valPivotZ.textContent = pz.toFixed(2);
+    }
+
+    function applyTurntableAngle(deg) {
+      state.currentAngleDeg = ((deg % 360) + 360) % 360;
+      const rad = THREE.MathUtils.degToRad(state.currentAngleDeg);
+      turntableGroup.rotation.set(0, 0, 0);
+      turntableGroup.rotation[state.rotationAxis] = rad;
+      el.hudAngle.textContent = `${state.currentAngleDeg.toFixed(1)}°`;
+    }
+
+    function resetCamera() {
+      camera.position.copy(defaultCameraPos);
+      controls.target.copy(defaultControlsTarget);
+      controls.update();
+    }
+
+    function fitCameraToBox(box) {
+      if (!box || box.isEmpty()) {
+        defaultControlsTarget.set(0, 0, 0);
+        defaultCameraPos.set(0, 1.4, 4.2);
+        resetCamera();
+        return;
+      }
+
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+
+      const maxDim = Math.max(size.x, size.y, size.z, 0.5);
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      const dist = (maxDim / (2 * Math.tan(fovRad / 2))) * 1.65;
+
+      defaultControlsTarget.copy(center);
+      defaultCameraPos.set(center.x, center.y + maxDim * 0.25, center.z + dist);
+      resetCamera();
+    }
+
+    // =========================================================================
+    // 6. モデル読み込み & サンプルモデル生成（VRM完全対応）
+    // =========================================================================
+    let currentVrm = null;
+
+    function clearCurrentModel() {
+      if (currentVrm) {
+        try {
+          VRMUtils.deepDispose(currentVrm.scene);
+        } catch (e) {
+          console.warn('VRM dispose warning:', e);
+        }
+        orientGroup.remove(currentVrm.scene);
+        currentVrm = null;
+      }
+
+      while (orientGroup.children.length > 0) {
+        const child = orientGroup.children[0];
+        orientGroup.remove(child);
+        child.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              if (m.map) m.map.dispose();
+              if (m.normalMap) m.normalMap.dispose();
+              if (m.roughnessMap) m.roughnessMap.dispose();
+              if (m.metalnessMap) m.metalnessMap.dispose();
+              m.dispose();
+            });
+          }
+        });
+      }
+    }
+
+    function installModel(object, displayName, rawName, vrmInstance = null) {
+      clearCurrentModel();
+      currentVrm = vrmInstance;
+
+      orientGroup.rotation.set(0, 0, 0);
+      setPivot(0, 0, 0);
+      applyTurntableAngle(0);
+
+      // モデルの全メッシュで影の投影・受影を有効化
+      object.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+
+      // モデルの元々の原点(0,0,0)を回転中心に維持したまま、表示スケールのみ正規化
+      object.updateMatrixWorld(true);
+      const rawBox = new THREE.Box3().setFromObject(object);
+      const rawSize = new THREE.Vector3();
+      rawBox.getSize(rawSize);
+      const maxAxis = Math.max(rawSize.x, rawSize.y, rawSize.z);
+      if (isFinite(maxAxis) && maxAxis > 0.0001) {
+        const targetSize = 2.2;
+        object.scale.multiplyScalar(targetSize / maxAxis);
+      }
+
+      orientGroup.add(object);
+      orientGroup.updateMatrixWorld(true);
+
+      const fittedBox = new THREE.Box3().setFromObject(orientGroup);
+      if (!fittedBox.isEmpty()) {
+        fittedBox.getCenter(currentModelBounds.center);
+        currentModelBounds.min.copy(fittedBox.min);
+        currentModelBounds.max.copy(fittedBox.max);
+      } else {
+        currentModelBounds.center.set(0, 0, 0);
+        currentModelBounds.min.set(-1, -1, -1);
+        currentModelBounds.max.set(1, 1, 1);
+      }
+
+      // グリッド床＆シャドウ床をモデルの最下部に合わせる
+      gridY = isFinite(fittedBox.min.y) ? fittedBox.min.y - 0.01 : -1.1;
+      if (gridHelper) gridHelper.position.y = gridY;
+      shadowFloor.position.y = gridY;
+
+      // カメラ注視点をモデル全体の中心へ合わせ、全体が収まる距離に配置
+      fitCameraToBox(fittedBox);
+
+      state.currentModelName = rawName || 'model';
+      el.modelNameBadge.textContent = displayName;
+    }
+
+    function loadSampleModel() {
+      const group = new THREE.Group();
+
+      // コアクリスタル
+      const coreGeo = new THREE.OctahedronGeometry(0.45, 0);
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.45,
+        metalness: 0.25,
+        roughness: 0.15
+      });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      group.add(core);
+
+      // 外側リング3重（アストロラーベ風）
+      const ringMatGold = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.88, roughness: 0.22 });
+      const ringMatSilver = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
+      const ringMatIndigo = new THREE.MeshStandardMaterial({ color: 0x6366f1, metalness: 0.75, roughness: 0.25 });
+
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.045, 20, 64), ringMatGold);
+      r1.rotation.x = Math.PI / 6;
+      group.add(r1);
+
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.035, 16, 64), ringMatSilver);
+      r2.rotation.y = Math.PI / 3;
+      r2.rotation.x = -Math.PI / 4;
+      group.add(r2);
+
+      const r3 = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.025, 16, 48), ringMatIndigo);
+      r3.rotation.x = Math.PI / 2.2;
+      group.add(r3);
+
+      // 衛星オーブ
+      const orbGeo = new THREE.SphereGeometry(0.11, 24, 24);
+      const orbMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.4, roughness: 0.2, emissive: 0x881337, emissiveIntensity: 0.35 });
+      for (let i = 0; i < 4; i++) {
+        const angle = (i / 4) * Math.PI * 2;
+        const orb = new THREE.Mesh(orbGeo, orbMat);
+        orb.position.set(Math.cos(angle) * 0.95, Math.sin(angle) * 0.48, Math.sin(angle) * 0.82);
+        group.add(orb);
+      }
+
+      // 台座リング
+      const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.1, 32), ringMatSilver);
+      baseRing.position.y = -1.05;
+      group.add(baseRing);
+
+      installModel(group, 'サンプル: アストロラーベ・アーティファクト', 'sample_astrolabe');
+    }
+
+    async function loadModelFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['glb', 'gltf', 'vrm', 'obj', 'stl'].includes(ext)) {
+        showToast('非対応のファイル形式です（.glb / .gltf / .vrm / .obj / .stl に対応）', 'error');
+        return;
+      }
+
+      el.loadingText.textContent = `${file.name} を読み込み中...`;
+      el.loadingOverlay.classList.remove('hidden');
+
+      const url = URL.createObjectURL(file);
+      try {
+        let modelObj = null;
+        let vrmInstance = null;
+
+        if (ext === 'vrm') {
+          // @pixiv/three-vrm によるMToonシェーダー・SpringBone（揺れもの）対応読み込み
+          const loader = new GLTFLoader();
+          loader.register((parser) => new VRMLoaderPlugin(parser));
+          const gltf = await loader.loadAsync(url);
+          const vrm = gltf.userData.vrm;
+
+          if (vrm) {
+            VRMUtils.removeUnnecessaryVertices(gltf.scene);
+            VRMUtils.removeUnnecessaryJoints(gltf.scene);
+            VRMUtils.rotateVRM0(vrm);
+            vrm.scene.traverse((obj) => {
+              obj.frustumCulled = false;
+            });
+            vrmInstance = vrm;
+            modelObj = vrm.scene;
+          } else {
+            modelObj = gltf.scene;
+          }
+        } else if (ext === 'glb' || ext === 'gltf') {
+          const loader = new GLTFLoader();
+          const gltf = await loader.loadAsync(url);
+          modelObj = gltf.scene;
+        } else if (ext === 'obj') {
+          const loader = new OBJLoader();
+          modelObj = await loader.loadAsync(url);
+        } else if (ext === 'stl') {
+          const loader = new STLLoader();
+          const geometry = await loader.loadAsync(url);
+          geometry.computeVertexNormals();
+          const material = new THREE.MeshStandardMaterial({
+            color: 0xcbd5e1,
+            metalness: 0.25,
+            roughness: 0.45
+          });
+          modelObj = new THREE.Mesh(geometry, material);
+        }
+
+        if (modelObj) {
+          const label = vrmInstance ? `${file.name} (VRM: MToon/揺れもの有効)` : file.name;
+          installModel(modelObj, label, file.name, vrmInstance);
+          showToast(
+            vrmInstance
+              ? `${file.name} をVRMモード（MToon・揺れもの対応）で読み込みました`
+              : `${file.name} を読み込みました`,
+            'success'
+          );
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`モデルの読み込みに失敗しました: ${err.message || err}`, 'error');
+      } finally {
+        URL.revokeObjectURL(url);
+        el.loadingOverlay.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 7. キャンバス解像度・アスペクト比レイアウト制御
+    // =========================================================================
+    function getActiveAspectRatio() {
+      const rect = el.viewportWrapper.getBoundingClientRect();
+      const padW = Math.max(320, rect.width - 24);
+      const padH = Math.max(240, rect.height - 24);
+
+      if (state.exportTab === 'gif') {
+        if (state.gifAspect === '16:9') return 16 / 9;
+        if (state.gifAspect === '1:1') return 1;
+        if (state.gifAspect === '4:3') return 4 / 3;
+        if (state.gifAspect === '4:5') return 4 / 5;
+        if (state.gifAspect === '9:16') return 9 / 16;
+        return padW / padH;
+      }
+
+      if (state.resolutionMode === 'window') {
+        return padW / padH;
+      }
+      const [w, h] = state.resolutionMode.split('x').map(Number);
+      return w / h;
+    }
+
+    function updateCanvasLayout() {
+      const rect = el.viewportWrapper.getBoundingClientRect();
+      const availW = Math.max(240, rect.width - 24);
+      const availH = Math.max(180, rect.height - 24);
+
+      let targetW = 1280;
+      let targetH = 720;
+
+      if (state.exportTab === 'gif') {
+        const aspect = getActiveAspectRatio();
+        // GIFタブ時はプレビュー品質を保ちつつ選択アスペクト比に合わせる
+        targetW = Math.max(640, Math.round(state.gifWidth * 1.5));
+        targetH = Math.max(240, Math.round(targetW / aspect));
+        // 偶数に丸める
+        targetW += targetW % 2;
+        targetH += targetH % 2;
+      } else if (state.resolutionMode === 'window') {
+        targetW = Math.max(320, Math.floor(availW));
+        targetH = Math.max(240, Math.floor(availH));
+        targetW -= targetW % 2;
+        targetH -= targetH % 2;
+      } else {
+        const [w, h] = state.resolutionMode.split('x').map(Number);
+        targetW = w;
+        targetH = h;
+      }
+
+      state.canvasWidth = targetW;
+      state.canvasHeight = targetH;
+
+      const aspect = targetW / targetH;
+      let cssW = availW;
+      let cssH = cssW / aspect;
+      if (cssH > availH) {
+        cssH = availH;
+        cssW = cssH * aspect;
+      }
+
+      renderer.setPixelRatio(1);
+      renderer.setSize(targetW, targetH, false);
+      el.canvas.style.width = `${Math.floor(cssW)}px`;
+      el.canvas.style.height = `${Math.floor(cssH)}px`;
+
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+
+      if (state.exportTab === 'gif') {
+        const gifH = Math.max(2, Math.round(state.gifWidth / aspect));
+        el.hudResolution.textContent = `GIF ${state.gifWidth}×${gifH}`;
+      } else {
+        el.hudResolution.textContent = `${targetW}×${targetH}`;
+      }
+
+      updateGifEstimate();
+    }
+
+    // =========================================================================
+    // 8. 動画録画（MediaRecorder）＆ GIF書き出し（gifenc）
+    // =========================================================================
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function detectSupportedVideoFormats() {
+      const candidates = [
+        { mime: 'video/webm;codecs=vp9', label: 'WebM (VP9 高画質)', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8', label: 'WebM (VP8 標準)', ext: 'webm' },
+        { mime: 'video/webm', label: 'WebM (自動)', ext: 'webm' },
+        { mime: 'video/mp4;codecs=avc1', label: 'MP4 (H.264)', ext: 'mp4' },
+        { mime: 'video/mp4', label: 'MP4 (自動)', ext: 'mp4' }
+      ];
+
+      el.selectFormat.innerHTML = '';
+      let firstSupported = '';
+      candidates.forEach((c) => {
+        if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c.mime)) {
+          const opt = document.createElement('option');
+          opt.value = c.mime;
+          opt.textContent = c.label;
+          opt.dataset.ext = c.ext;
+          el.selectFormat.appendChild(opt);
+          if (!firstSupported) firstSupported = c.mime;
+        }
+      });
+
+      if (!firstSupported) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'デフォルト形式';
+        opt.dataset.ext = 'webm';
+        el.selectFormat.appendChild(opt);
+      }
+      state.selectedMimeType = firstSupported;
+    }
+
+    function setExportUiLocked(locked, statusText = '待機中') {
+      el.btnRecord360.disabled = locked;
+      el.btnGif360.disabled = locked;
+      el.selectResolution.disabled = locked;
+      el.selectFps.disabled = locked;
+      el.selectFormat.disabled = locked;
+      el.selectGifAspect.disabled = locked;
+      el.selectGifWidth.disabled = locked;
+      el.selectGifFps.disabled = locked;
+      el.selectGifColors.disabled = locked;
+      el.selectGifLoop.disabled = locked;
+      el.selectGifDither.disabled = locked;
+      el.tabExportVideo.disabled = locked;
+      el.tabExportGif.disabled = locked;
+
+      el.recStatusPill.textContent = statusText;
+      el.recStatusPill.className = locked
+        ? 'text-[10px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold animate-pulse'
+        : 'text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-medium';
+    }
+
+    function showExportModal(blob, filename, isGif) {
+      if (state.lastExportObjectUrl) {
+        URL.revokeObjectURL(state.lastExportObjectUrl);
+      }
+      const url = URL.createObjectURL(blob);
+      state.lastExportObjectUrl = url;
+
+      // 自動ダウンロード
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      // モーダル表示
+      el.modalExportTitle.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ${isGif ? 'GIF書き出しが完了しました' : '録画が完了しました'}`;
+      el.btnDownloadVideo.href = url;
+      el.btnDownloadVideo.download = filename;
+      el.recordedFileInfo.textContent = `${filename} (${formatBytes(blob.size)})`;
+
+      if (isGif) {
+        el.recordedVideoPreview.classList.add('hidden');
+        el.recordedVideoPreview.pause();
+        el.recordedGifPreview.src = url;
+        el.recordedGifPreview.classList.remove('hidden');
+        el.modalPreviewStage.classList.toggle('checker-transparent', state.bgMode === 'transparent');
+      } else {
+        el.recordedGifPreview.classList.add('hidden');
+        el.recordedVideoPreview.src = url;
+        el.recordedVideoPreview.classList.remove('hidden');
+        el.modalPreviewStage.classList.remove('checker-transparent');
+        el.recordedVideoPreview.play().catch(() => {});
+      }
+
+      el.videoModal.classList.remove('hidden');
+    }
+
+    function startVideoRecording(mode) {
+      if (state.isRecording || state.isGifEncoding) return;
+      if (mode === '360' && Math.abs(state.speedDegPerSec) < 0.01) {
+        showToast('回転速度が 0°/s のため1周録画できません。速度を設定してください。', 'error');
+        return;
+      }
+
+      try {
+        const stream = el.canvas.captureStream(state.fps);
+        const options = { videoBitsPerSecond: 10_000_000 };
+        if (state.selectedMimeType) options.mimeType = state.selectedMimeType;
+
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream, options);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const selectedOpt = el.selectFormat.selectedOptions[0];
+          const ext = selectedOpt?.dataset?.ext || 'webm';
+          const mime = state.selectedMimeType || 'video/webm';
+          const blob = new Blob(recordedChunks, { type: mime });
+          const filename = `${sanitizeFilename(state.currentModelName)}_${mode === '360' ? '360deg' : 'rec'}_${Date.now()}.${ext}`;
+
+          pivotMarkerGroup.visible = state.showPivotMarker;
+          showExportModal(blob, filename, false);
+          showToast('動画の保存が完了しました！', 'success');
+        };
+
+        state.wasPlayingBeforeRec = state.isPlaying;
+        if (mode === '360' && !state.isPlaying) {
+          setPlayState(true);
+        }
+
+        // 録画中はピボットマーカーを非表示
+        pivotMarkerGroup.visible = false;
+
+        state.isRecording = true;
+        state.recordingMode = mode;
+        state.recStartTime = performance.now();
+        state.recAccumulatedDeg = 0;
+
+        el.recordingIndicator.classList.remove('hidden');
+        el.recModeLabel.textContent = mode === '360' ? '360° REC' : 'REC';
+        el.recProgressContainer.classList.toggle('hidden', mode !== '360');
+        el.recProgressBar.style.width = '0%';
+        el.recProgressPct.textContent = '0%';
+        el.recRemainingDeg.textContent = '残り 360.0°';
+        el.btnRecordManualLabel.textContent = '録画を停止して保存';
+        setExportUiLocked(true, '録画中');
+        el.btnRecordManual.disabled = false;
+
+        mediaRecorder.start(100);
+      } catch (err) {
+        console.error(err);
+        pivotMarkerGroup.visible = state.showPivotMarker;
+        showToast(`録画の開始に失敗しました: ${err.message || err}`, 'error');
+      }
+    }
+
+    function stopVideoRecording() {
+      if (!state.isRecording) return;
+
+      if (state.recordingMode === 'gif-manual') {
+        stopManualGifCaptureAndEncode();
+        return;
+      }
+
+      state.isRecording = false;
+      const mode = state.recordingMode;
+      state.recordingMode = null;
+
+      el.recordingIndicator.classList.add('hidden');
+      el.btnRecordManualLabel.textContent = '通常録画を開始（手動停止）';
+      setExportUiLocked(false, '待機中');
+
+      if (mode === '360' && !state.wasPlayingBeforeRec) {
+        setPlayState(false);
+      }
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    // --- GIF品質プリセット & 予測ファイルサイズ計算 ---
+    const gifPresets = {
+      light: { label: '軽量', width: 320, fps: 12, colors: 64, dither: 'none' },
+      standard: { label: '標準', width: 480, fps: 15, colors: 128, dither: 'floyd' },
+      high: { label: '高画質', width: 640, fps: 24, colors: 256, dither: 'floyd' }
+    };
+
+    function applyGifPreset(presetKey) {
+      state.gifPreset = presetKey;
+      const p = gifPresets[presetKey];
+      if (p) {
+        state.gifWidth = p.width;
+        state.gifFps = p.fps;
+        state.gifColors = p.colors;
+        state.gifDither = p.dither;
+        el.selectGifWidth.value = String(p.width);
+        el.selectGifFps.value = String(p.fps);
+        el.selectGifColors.value = String(p.colors);
+        el.selectGifDither.value = p.dither;
+        el.gifPresetBadge.textContent = p.label;
+      } else {
+        el.gifPresetBadge.textContent = 'カスタム';
+      }
+
+      document.querySelectorAll('.btn-gif-preset').forEach((btn) => {
+        const active = btn.dataset.gifPreset === presetKey;
+        btn.className = active
+          ? 'btn-gif-preset py-1.5 rounded-lg bg-amber-600 text-white border border-amber-500 text-[11px] font-bold transition'
+          : 'btn-gif-preset py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition';
+      });
+
+      updateCanvasLayout();
+    }
+
+    function updateGifEstimate() {
+      const aspect = getActiveAspectRatio();
+      const w = state.gifWidth;
+      const h = Math.max(2, Math.round(w / aspect));
+      el.gifEstSize.textContent = `${w} × ${h} px`;
+
+      const absSpeed = Math.abs(state.speedDegPerSec);
+      if (absSpeed < 0.01) {
+        el.gifEstFrames.textContent = '停止中';
+        el.gifEstFileSize.textContent = '-';
+        el.gifEstFileSize.className = 'text-slate-400 font-mono';
+        return;
+      }
+
+      const sec = 360 / absSpeed;
+      const rawFrames = Math.round(sec * state.gifFps);
+      const frames = Math.max(8, Math.min(600, rawFrames));
+      const cappedNote = rawFrames > 600 ? ' (上限)' : '';
+      el.gifEstFrames.textContent = `${frames} フレーム (${sec.toFixed(1)} 秒)${cappedNote}`;
+
+      // LZW圧縮後の目安バイト数を算出（解像度・フレーム数・色数・ディザ・背景を考慮）
+      const colorFactor = Math.log2(state.gifColors) / 8;
+      const ditherFactor = state.gifDither === 'floyd' ? 1.32 : state.gifDither === 'bayer' ? 1.15 : 0.78;
+      const bgFactor = state.bgMode === 'gradient' ? 1.25 : state.bgMode === 'transparent' ? 0.72 : 0.85;
+      const bytesPerPixel = 0.145 * colorFactor * ditherFactor * bgFactor;
+      const estBytes = Math.round(w * h * frames * bytesPerPixel + 2048);
+
+      el.gifEstFileSize.textContent = `約 ${formatBytes(estBytes)}`;
+      if (estBytes < 5 * 1024 * 1024) {
+        el.gifEstFileSize.className = 'text-emerald-400 font-mono';
+      } else if (estBytes < 15 * 1024 * 1024) {
+        el.gifEstFileSize.className = 'text-amber-400 font-mono';
+      } else {
+        el.gifEstFileSize.className = 'text-rose-400 font-mono';
+      }
+    }
+
+    // オフスクリーンリサイズ用2Dキャンバス
+    const gifOffscreenCanvas = document.createElement('canvas');
+    const gifOffscreenCtx = gifOffscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+    function captureResizedRgba(w, h) {
+      if (gifOffscreenCanvas.width !== w || gifOffscreenCanvas.height !== h) {
+        gifOffscreenCanvas.width = w;
+        gifOffscreenCanvas.height = h;
+      }
+      // 透過背景時に前フレームの残像が残らないようクリア
+      gifOffscreenCtx.clearRect(0, 0, w, h);
+      gifOffscreenCtx.drawImage(el.canvas, 0, 0, w, h);
+      return gifOffscreenCtx.getImageData(0, 0, w, h).data;
+    }
+
+    // パレット最近傍探索（ディザリング用）
+    function findNearestColorIndex(r, g, b, palette, limit = palette.length) {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < limit; i++) {
+        const pr = palette[i][0];
+        const pg = palette[i][1];
+        const pb = palette[i][2];
+        const dr = r - pr;
+        const dg = g - pg;
+        const db = b - pb;
+        const dist = dr * dr + dg * dg + db * db;
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+          if (dist === 0) break;
+        }
+      }
+      return bestIdx;
+    }
+
+    const BAYER_4X4 = [
+      [0, 8, 2, 10],
+      [12, 4, 14, 6],
+      [3, 11, 1, 9],
+      [15, 7, 13, 5]
+    ];
+
+    function mapFrameToPalette(rgba, w, h, palette, ditherMode, transparentIndex = -1) {
+      const hasTrans = transparentIndex >= 0;
+      const colorLimit = hasTrans ? transparentIndex : palette.length;
+
+      if (ditherMode === 'none') {
+        if (!hasTrans) return applyPalette(rgba, palette);
+        const indexed = new Uint8Array(w * h);
+        for (let i = 0, p = 0; i < indexed.length; i++, p += 4) {
+          if (rgba[p + 3] < 128) {
+            indexed[i] = transparentIndex;
+          } else {
+            indexed[i] = findNearestColorIndex(rgba[p], rgba[p + 1], rgba[p + 2], palette, colorLimit);
+          }
+        }
+        return indexed;
+      }
+
+      const indexed = new Uint8Array(w * h);
+
+      if (ditherMode === 'bayer') {
+        const spread = 24;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            const p = idx * 4;
+            if (hasTrans && rgba[p + 3] < 128) {
+              indexed[idx] = transparentIndex;
+              continue;
+            }
+            const threshold = (BAYER_4X4[y & 3][x & 3] / 16 - 0.5) * spread;
+            const r = Math.max(0, Math.min(255, rgba[p] + threshold));
+            const g = Math.max(0, Math.min(255, rgba[p + 1] + threshold));
+            const b = Math.max(0, Math.min(255, rgba[p + 2] + threshold));
+            indexed[idx] = findNearestColorIndex(r, g, b, palette, colorLimit);
+          }
+        }
+        return indexed;
+      }
+
+      // Floyd-Steinberg ディザリング（透過ピクセルには誤差拡散しない）
+      const buf = new Float32Array(w * h * 3);
+      for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+        buf[j] = rgba[i];
+        buf[j + 1] = rgba[i + 1];
+        buf[j + 2] = rgba[i + 2];
+      }
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = y * w + x;
+          if (hasTrans && rgba[idx * 4 + 3] < 128) {
+            indexed[idx] = transparentIndex;
+            continue;
+          }
+
+          const bIdx = idx * 3;
+          const oldR = Math.max(0, Math.min(255, buf[bIdx]));
+          const oldG = Math.max(0, Math.min(255, buf[bIdx + 1]));
+          const oldB = Math.max(0, Math.min(255, buf[bIdx + 2]));
+
+          const pIdx = findNearestColorIndex(oldR, oldG, oldB, palette, colorLimit);
+          indexed[idx] = pIdx;
+
+          const errR = oldR - palette[pIdx][0];
+          const errG = oldG - palette[pIdx][1];
+          const errB = oldB - palette[pIdx][2];
+
+          const distribute = (nx, ny, weight) => {
+            if (nx < 0 || nx >= w || ny < 0 || ny >= h) return;
+            const nIdx = ny * w + nx;
+            if (hasTrans && rgba[nIdx * 4 + 3] < 128) return;
+            const ni = nIdx * 3;
+            buf[ni] += errR * weight;
+            buf[ni + 1] += errG * weight;
+            buf[ni + 2] += errB * weight;
+          };
+
+          distribute(x + 1, y, 7 / 16);
+          distribute(x - 1, y + 1, 3 / 16);
+          distribute(x, y + 1, 5 / 16);
+          distribute(x + 1, y + 1, 1 / 16);
+        }
+      }
+      return indexed;
+    }
+
+    // 1フレーム分のGIFパレット生成・書き込み共通処理（透過GIF対応）
+    function writeGifFrame(gif, rgba, w, h, maxColors, ditherMode, delayMs, repeatVal, isTransparent) {
+      if (!isTransparent) {
+        const palette = quantize(rgba, maxColors);
+        const index = mapFrameToPalette(rgba, w, h, palette, ditherMode, -1);
+        gif.writeFrame(index, w, h, {
+          palette,
+          delay: delayMs,
+          repeat: repeatVal
+        });
+        return;
+      }
+
+      // 透過GIF: 不透明ピクセルのみでパレットを生成し、末尾に透過色スロットを追加
+      let opaqueCount = 0;
+      for (let i = 3; i < rgba.length; i += 4) {
+        if (rgba[i] >= 128) opaqueCount++;
+      }
+
+      let palette;
+      if (opaqueCount === 0) {
+        palette = [[0, 0, 0], [0, 0, 0]];
+      } else {
+        const opaqueRgba = new Uint8Array(opaqueCount * 4);
+        let ptr = 0;
+        for (let i = 0; i < rgba.length; i += 4) {
+          if (rgba[i + 3] >= 128) {
+            opaqueRgba[ptr++] = rgba[i];
+            opaqueRgba[ptr++] = rgba[i + 1];
+            opaqueRgba[ptr++] = rgba[i + 2];
+            opaqueRgba[ptr++] = 255;
+          }
+        }
+        palette = quantize(opaqueRgba, Math.max(2, Math.min(255, maxColors - 1)));
+        palette.push([0, 0, 0]);
+      }
+
+      const transparentIndex = palette.length - 1;
+      const index = mapFrameToPalette(rgba, w, h, palette, ditherMode, transparentIndex);
+
+      gif.writeFrame(index, w, h, {
+        palette,
+        delay: delayMs,
+        repeat: repeatVal,
+        transparent: true,
+        transparentIndex,
+        dispose: 2 // 背景クリアでフレーム残像を防止
+      });
+    }
+
+    async function encodeGifFromFrames(frames, w, h, delayMs, maxColors, ditherMode, repeatVal, isTransparent, onProgress) {
+      const gif = GIFEncoder();
+      const total = frames.length;
+
+      for (let i = 0; i < total; i++) {
+        if (state.gifCancelRequested) return null;
+
+        writeGifFrame(
+          gif,
+          frames[i],
+          w,
+          h,
+          maxColors,
+          ditherMode,
+          delayMs,
+          i === 0 ? repeatVal : undefined,
+          isTransparent
+        );
+
+        onProgress(i + 1, total);
+        if (i % 3 === 0) await sleepFrame();
+      }
+
+      gif.finish();
+      return new Blob([gif.bytes()], { type: 'image/gif' });
+    }
+
+    async function exportGif360() {
+      if (state.isRecording || state.isGifEncoding) return;
+      const absSpeed = Math.abs(state.speedDegPerSec);
+      if (absSpeed < 0.01) {
+        showToast('回転速度が 0°/s のため1周GIFを生成できません。速度を設定してください。', 'error');
+        return;
+      }
+
+      const aspect = getActiveAspectRatio();
+      const w = state.gifWidth;
+      const h = Math.max(2, Math.round(w / aspect));
+      const sec = 360 / absSpeed;
+      const totalFrames = Math.max(8, Math.min(600, Math.round(sec * state.gifFps)));
+      const delayMs = Math.max(16, Math.round((sec * 1000) / totalFrames));
+      const dir = state.speedDegPerSec >= 0 ? 1 : -1;
+      const startAngle = state.currentAngleDeg;
+      const isTransparent = state.bgMode === 'transparent';
+
+      state.isGifEncoding = true;
+      state.gifCancelRequested = false;
+      pivotMarkerGroup.visible = false;
+      setExportUiLocked(true, 'GIF生成中');
+
+      el.gifProgressOverlay.classList.remove('hidden');
+      el.gifProgressTitle.textContent = isTransparent ? '1周 (360°) 透過GIFを生成中...' : '1周 (360°) GIFを生成中...';
+      el.gifProgressPhase.textContent = 'フレームをレンダリング＆エンコード中';
+      el.gifProgressBar.style.width = '0%';
+      el.gifProgressPct.textContent = '0%';
+      el.gifProgressFrames.textContent = `0 / ${totalFrames} フレーム`;
+
+      try {
+        const gif = GIFEncoder();
+
+        for (let i = 0; i < totalFrames; i++) {
+          if (state.gifCancelRequested) {
+            showToast('GIF生成をキャンセルしました', 'info');
+            return;
+          }
+
+          const angle = startAngle + dir * (360 * (i / totalFrames));
+          applyTurntableAngle(angle);
+          if (currentVrm) currentVrm.update(delayMs / 1000);
+          controls.update();
+          renderer.render(scene, camera);
+
+          const rgba = captureResizedRgba(w, h);
+          writeGifFrame(
+            gif,
+            rgba,
+            w,
+            h,
+            state.gifColors,
+            state.gifDither,
+            delayMs,
+            i === 0 ? state.gifLoop : undefined,
+            isTransparent
+          );
+
+          const pct = Math.round(((i + 1) / totalFrames) * 100);
+          el.gifProgressBar.style.width = `${pct}%`;
+          el.gifProgressPct.textContent = `${pct}%`;
+          el.gifProgressFrames.textContent = `${i + 1} / ${totalFrames} フレーム`;
+
+          await sleepFrame();
+        }
+
+        gif.finish();
+        const blob = new Blob([gif.bytes()], { type: 'image/gif' });
+        const suffix = isTransparent ? '360deg_transparent' : '360deg';
+        const filename = `${sanitizeFilename(state.currentModelName)}_${suffix}_${w}x${h}.gif`;
+
+        applyTurntableAngle(startAngle);
+        showExportModal(blob, filename, true);
+        showToast(isTransparent ? '360°透過ループGIFの保存が完了しました！' : '360°ループGIFの保存が完了しました！', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(`GIF生成中にエラーが発生しました: ${err.message || err}`, 'error');
+      } finally {
+        state.isGifEncoding = false;
+        pivotMarkerGroup.visible = state.showPivotMarker;
+        el.gifProgressOverlay.classList.add('hidden');
+        setExportUiLocked(false, '待機中');
+      }
+    }
+
+    function startManualGifCapture() {
+      if (state.isRecording || state.isGifEncoding) return;
+
+      const aspect = getActiveAspectRatio();
+      state.gifCaptureW = state.gifWidth;
+      state.gifCaptureH = Math.max(2, Math.round(state.gifWidth / aspect));
+      state.gifManualFrames = [];
+      state.gifLastCaptureTime = 0;
+
+      pivotMarkerGroup.visible = false;
+      state.isRecording = true;
+      state.recordingMode = 'gif-manual';
+      state.recStartTime = performance.now();
+
+      el.recordingIndicator.classList.remove('hidden');
+      el.recModeLabel.textContent = 'GIF (0F)';
+      el.recProgressContainer.classList.add('hidden');
+      el.btnGifManualLabel.textContent = 'キャプチャ停止してGIF生成';
+      setExportUiLocked(true, 'GIF収録中');
+      el.btnGifManual.disabled = false;
+    }
+
+    async function stopManualGifCaptureAndEncode() {
+      if (!state.isRecording || state.recordingMode !== 'gif-manual') return;
+
+      state.isRecording = false;
+      state.recordingMode = null;
+      el.recordingIndicator.classList.add('hidden');
+      el.btnGifManualLabel.textContent = '手動キャプチャでGIF書き出し';
+
+      const frames = state.gifManualFrames;
+      state.gifManualFrames = [];
+
+      if (frames.length < 2) {
+        pivotMarkerGroup.visible = state.showPivotMarker;
+        setExportUiLocked(false, '待機中');
+        showToast('フレーム数が不足しているためGIFを生成できませんでした', 'error');
+        return;
+      }
+
+      const w = state.gifCaptureW;
+      const h = state.gifCaptureH;
+      const delayMs = Math.max(16, Math.round(1000 / state.gifFps));
+      const isTransparent = state.bgMode === 'transparent';
+
+      state.isGifEncoding = true;
+      state.gifCancelRequested = false;
+      setExportUiLocked(true, 'GIF変換中');
+
+      el.gifProgressOverlay.classList.remove('hidden');
+      el.gifProgressTitle.textContent = isTransparent ? '透過GIFをエンコード中...' : 'GIFをエンコード中...';
+      el.gifProgressPhase.textContent = 'パレット最適化＆LZW圧縮中';
+      el.gifProgressBar.style.width = '0%';
+      el.gifProgressPct.textContent = '0%';
+      el.gifProgressFrames.textContent = `0 / ${frames.length} フレーム`;
+
+      try {
+        const blob = await encodeGifFromFrames(
+          frames,
+          w,
+          h,
+          delayMs,
+          state.gifColors,
+          state.gifDither,
+          state.gifLoop,
+          isTransparent,
+          (done, total) => {
+            const pct = Math.round((done / total) * 100);
+            el.gifProgressBar.style.width = `${pct}%`;
+            el.gifProgressPct.textContent = `${pct}%`;
+            el.gifProgressFrames.textContent = `${done} / ${total} フレーム`;
+          }
+        );
+
+        if (blob) {
+          const suffix = isTransparent ? 'capture_transparent' : 'capture';
+          const filename = `${sanitizeFilename(state.currentModelName)}_${suffix}_${w}x${h}.gif`;
+          showExportModal(blob, filename, true);
+          showToast(isTransparent ? '透過GIFの書き出しが完了しました！' : 'GIFの書き出しが完了しました！', 'success');
+        } else {
+          showToast('GIFエンコードをキャンセルしました', 'info');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`GIFエンコードエラー: ${err.message || err}`, 'error');
+      } finally {
+        state.isGifEncoding = false;
+        pivotMarkerGroup.visible = state.showPivotMarker;
+        el.gifProgressOverlay.classList.add('hidden');
+        setExportUiLocked(false, '待機中');
+      }
+    }
+
+    // =========================================================================
+    // 9. UIイベントリスナー登録
+    // =========================================================================
+    // ファイル読み込み（ボタン & ドラッグ＆ドロップ）
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        loadModelFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    el.btnLoadSample.addEventListener('click', () => {
+      loadSampleModel();
+      showToast('サンプルモデルを表示しました', 'info');
+    });
+
+    el.btnTogglePanel.addEventListener('click', () => {
+      el.controlPanel.classList.toggle('hidden');
+      setTimeout(updateCanvasLayout, 50);
+    });
+
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      el.dropOverlay.classList.remove('hidden');
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) el.dropOverlay.classList.add('hidden');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      el.dropOverlay.classList.add('hidden');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadModelFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // 出力モードタブ切替（動画 / GIF）
+    function switchExportTab(tab) {
+      state.exportTab = tab;
+      const isGif = tab === 'gif';
+      el.panelExportVideo.classList.toggle('hidden', isGif);
+      el.panelExportGif.classList.toggle('hidden', !isGif);
+
+      el.tabExportVideo.className = !isGif
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition'
+        : 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
+      el.tabExportGif.className = isGif
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow transition'
+        : 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
+
+      updateCanvasLayout();
+    }
+    el.tabExportVideo.addEventListener('click', () => switchExportTab('video'));
+    el.tabExportGif.addEventListener('click', () => switchExportTab('gif'));
+
+    // 動画録画ボタン＆設定
+    el.btnRecord360.addEventListener('click', () => startVideoRecording('360'));
+    el.btnRecordManual.addEventListener('click', () => {
+      if (state.isRecording) stopVideoRecording();
+      else startVideoRecording('manual');
+    });
+    el.btnOverlayStopRec.addEventListener('click', stopVideoRecording);
+
+    el.selectResolution.addEventListener('change', (e) => {
+      state.resolutionMode = e.target.value;
+      updateCanvasLayout();
+    });
+    el.selectFps.addEventListener('change', (e) => {
+      state.fps = Number(e.target.value) || 60;
+    });
+    el.selectFormat.addEventListener('change', (e) => {
+      state.selectedMimeType = e.target.value;
+    });
+
+    // GIF書き出しボタン＆設定
+    el.btnGif360.addEventListener('click', exportGif360);
+    el.btnGifManual.addEventListener('click', () => {
+      if (state.isRecording && state.recordingMode === 'gif-manual') {
+        stopManualGifCaptureAndEncode();
+      } else {
+        startManualGifCapture();
+      }
+    });
+    el.btnCancelGif.addEventListener('click', () => {
+      state.gifCancelRequested = true;
+    });
+
+    document.querySelectorAll('.btn-gif-preset').forEach((btn) => {
+      btn.addEventListener('click', () => applyGifPreset(btn.dataset.gifPreset));
+    });
+
+    el.selectGifAspect.addEventListener('change', (e) => {
+      state.gifAspect = e.target.value;
+      updateCanvasLayout();
+    });
+    el.selectGifWidth.addEventListener('change', (e) => {
+      state.gifWidth = Number(e.target.value) || 480;
+      applyGifPreset('custom');
+    });
+    el.selectGifFps.addEventListener('change', (e) => {
+      state.gifFps = Number(e.target.value) || 15;
+      applyGifPreset('custom');
+    });
+    el.selectGifColors.addEventListener('change', (e) => {
+      state.gifColors = Number(e.target.value) || 128;
+      applyGifPreset('custom');
+    });
+    el.selectGifLoop.addEventListener('change', (e) => {
+      state.gifLoop = Number(e.target.value);
+    });
+    el.selectGifDither.addEventListener('change', (e) => {
+      state.gifDither = e.target.value;
+      applyGifPreset('custom');
+    });
+
+    // 回転コントロール
+    el.btnTogglePlay.addEventListener('click', () => setPlayState(!state.isPlaying));
+    el.btnHudPlay.addEventListener('click', () => setPlayState(!state.isPlaying));
+
+    el.inputSpeedRange.addEventListener('input', (e) => setSpeed(e.target.value));
+    el.inputSpeedNum.addEventListener('change', (e) => setSpeed(e.target.value));
+    el.btnReverseSpeed.addEventListener('click', () => setSpeed(-state.speedDegPerSec));
+
+    document.querySelectorAll('.btn-speed-preset').forEach((btn) => {
+      btn.addEventListener('click', () => setSpeed(Number(btn.dataset.speed)));
+    });
+    document.querySelectorAll('.btn-loop-sec').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sec = Number(btn.dataset.loopSec);
+        const dir = state.speedDegPerSec < 0 ? -1 : 1;
+        setSpeed(dir * (360 / sec));
+      });
+    });
+    document.querySelectorAll('.btn-axis').forEach((btn) => {
+      btn.addEventListener('click', () => setAxis(btn.dataset.axis));
+    });
+
+    // ピボット調整
+    const onPivotInput = () => {
+      setPivot(el.inputPivotX.value, el.inputPivotY.value, el.inputPivotZ.value);
+    };
+    el.inputPivotX.addEventListener('input', onPivotInput);
+    el.inputPivotY.addEventListener('input', onPivotInput);
+    el.inputPivotZ.addEventListener('input', onPivotInput);
+
+    el.togglePivotMarker.addEventListener('change', (e) => {
+      state.showPivotMarker = e.target.checked;
+      if (!state.isRecording && !state.isGifEncoding) {
+        pivotMarkerGroup.visible = state.showPivotMarker;
+      }
+    });
+    el.btnResetPivot.addEventListener('click', () => setPivot(0, 0, 0));
+    el.btnPivotOrigin.addEventListener('click', () => setPivot(0, 0, 0));
+    el.btnPivotCenter.addEventListener('click', () => {
+      setPivot(currentModelBounds.center.x, currentModelBounds.center.y, currentModelBounds.center.z);
+    });
+    el.btnPivotBottom.addEventListener('click', () => {
+      setPivot(currentModelBounds.center.x, currentModelBounds.min.y, currentModelBounds.center.z);
+    });
+    el.btnPivotTop.addEventListener('click', () => {
+      setPivot(currentModelBounds.center.x, currentModelBounds.max.y, currentModelBounds.center.z);
+    });
+
+    // モデルの初期向き補正＆リセット
+    el.btnOrientY90.addEventListener('click', () => {
+      orientGroup.rotation.y += Math.PI / 2;
+    });
+    el.btnOrientY180.addEventListener('click', () => {
+      orientGroup.rotation.y += Math.PI;
+    });
+    el.btnOrientX90.addEventListener('click', () => {
+      orientGroup.rotation.x += Math.PI / 2;
+    });
+    el.btnResetAngle.addEventListener('click', () => applyTurntableAngle(0));
+    el.btnResetCamera.addEventListener('click', resetCamera);
+    el.btnHudResetCam.addEventListener('click', resetCamera);
+
+    // 背景色・ライティング・グリッド
+    el.inputBgColor.addEventListener('input', (e) => setBgColor(e.target.value));
+    document.querySelectorAll('.btn-bg-preset').forEach((btn) => {
+      btn.addEventListener('click', () => setBgColor(btn.dataset.bg));
+    });
+
+    el.inputAmbient.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      ambientLight.intensity = v;
+      el.valAmbient.textContent = v.toFixed(1);
+    });
+    el.inputMainLight.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      mainLight.intensity = v;
+      el.valMainLight.textContent = v.toFixed(1);
+    });
+
+    el.toggleGrid.addEventListener('change', (e) => {
+      state.showGrid = e.target.checked;
+      if (gridHelper) gridHelper.visible = state.showGrid;
+    });
+
+    el.toggleShadow.addEventListener('change', (e) => {
+      state.showShadow = e.target.checked;
+      shadowFloor.visible = state.showShadow;
+      el.shadowOpacityRow.classList.toggle('opacity-40', !state.showShadow);
+      el.inputShadowOpacity.disabled = !state.showShadow;
+    });
+
+    el.inputShadowOpacity.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      state.shadowOpacity = v;
+      shadowFloorMat.opacity = v;
+      el.valShadowOpacity.textContent = v.toFixed(2);
+    });
+
+    // モーダル閉じる
+    const closeExportModal = () => {
+      el.videoModal.classList.add('hidden');
+      el.recordedVideoPreview.pause();
+    };
+    el.btnCloseModal.addEventListener('click', closeExportModal);
+    el.btnCloseModal2.addEventListener('click', closeExportModal);
+    el.videoModal.addEventListener('click', (e) => {
+      if (e.target === el.videoModal) closeExportModal();
+    });
+
+    // Spaceキーで再生/一時停止
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        if (!state.isGifEncoding) setPlayState(!state.isPlaying);
+      }
+    });
+
+    window.addEventListener('resize', updateCanvasLayout);
+
+    // =========================================================================
+    // 10. メインアニメーションループ
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // 360°GIFステップ生成中はループ側で角度変更や描画を行わない
+      if (state.isGifEncoding) return;
+
+      if (state.isPlaying && state.speedDegPerSec !== 0) {
+        const deltaDeg = state.speedDegPerSec * dt;
+        applyTurntableAngle(state.currentAngleDeg + deltaDeg);
+
+        if (state.isRecording && state.recordingMode === '360') {
+          state.recAccumulatedDeg += Math.abs(deltaDeg);
+          const pct = Math.min(100, (state.recAccumulatedDeg / 360) * 100);
+          const rem = Math.max(0, 360 - state.recAccumulatedDeg);
+          el.recProgressPct.textContent = `${Math.round(pct)}%`;
+          el.recRemainingDeg.textContent = `残り ${rem.toFixed(1)}°`;
+          el.recProgressBar.style.width = `${pct}%`;
+
+          if (state.recAccumulatedDeg >= 360) {
+            stopVideoRecording();
+          }
+        }
+      }
+
+      // VRMの揺れもの（SpringBone）および表情・LookAt更新
+      if (currentVrm) {
+        currentVrm.update(dt);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      // 録画中タイマー＆手動GIFフレーム蓄積
+      if (state.isRecording) {
+        el.recTimer.textContent = formatDuration(now - state.recStartTime);
+
+        if (state.recordingMode === 'gif-manual') {
+          const intervalMs = 1000 / state.gifFps;
+          if (state.gifLastCaptureTime === 0 || now - state.gifLastCaptureTime >= intervalMs) {
+            state.gifLastCaptureTime = now;
+            const rgba = captureResizedRgba(state.gifCaptureW, state.gifCaptureH);
+            state.gifManualFrames.push(new Uint8ClampedArray(rgba));
+            el.recModeLabel.textContent = `GIF (${state.gifManualFrames.length}F)`;
+
+            if (state.gifManualFrames.length >= 600) {
+              showToast('最大フレーム数（600F）に達したためGIF生成を開始します', 'info');
+              stopManualGifCaptureAndEncode();
+            }
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. 初期化処理
+    // =========================================================================
+    detectSupportedVideoFormats();
+    setSpeed(45);
+    setAxis('y');
+    setBgColor('#1e293b');
+    loadSampleModel();
+    updateCanvasLayout();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
