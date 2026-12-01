@@ -508,13 +508,13 @@
                 <select id="select-gif-fps" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                   <option value="10">10 fps</option>
                   <option value="12">12 fps</option>
-                  <option value="15" selected>15 fps</option>
+                  <option value="15">15 fps</option>
                   <option value="20">20 fps</option>
                   <option value="24">24 fps</option>
                   <option value="30">30 fps</option>
                   <option value="40">40 fps</option>
                   <option value="50">50 fps</option>
-                  <option value="60">60 fps (最大)</option>
+                  <option value="60" selected>60 fps (最大)</option>
                 </select>
               </div>
 
@@ -867,7 +867,7 @@
       gifPreset: 'standard',
       gifAspect: '16:9',                 // '16:9' | '1:1' | '4:3' | '4:5' | '9:16' | 'window'
       gifWidth: 480,
-      gifFps: 15,
+      gifFps: 60,
       gifColors: 128,
       gifLoop: 0,                        // 0: 無限, -1: 1回のみ
       gifDither: 'floyd',                // 'none' | 'floyd' | 'bayer'
@@ -1831,7 +1831,7 @@
     // --- GIF品質プリセット & 予測ファイルサイズ計算 ---
     const gifPresets = {
       light: { label: '軽量', width: 320, fps: 12, colors: 64, dither: 'none' },
-      standard: { label: '標準', width: 480, fps: 15, colors: 128, dither: 'floyd' },
+      standard: { label: '標準', width: 480, fps: 60, colors: 128, dither: 'floyd' },
       high: { label: '高画質', width: 640, fps: 24, colors: 256, dither: 'floyd' }
     };
 
@@ -2389,7 +2389,7 @@
       applyGifPreset('custom');
     });
     el.selectGifFps.addEventListener('change', (e) => {
-      state.gifFps = Number(e.target.value) || 15;
+      state.gifFps = Number(e.target.value) || 60;
       applyGifPreset('custom');
     });
     el.selectGifColors.addEventListener('change', (e) => {
