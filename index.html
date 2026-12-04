@@ -28,7 +28,9 @@
       "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
       "gifenc": "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js",
-      "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.2/lib/three-vrm.module.min.js"
+      "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.2/lib/three-vrm.module.min.js",
+      "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.1.2/lib/three-vrm-animation.module.min.js",
+      "meshopt_decoder": "https://cdn.jsdelivr.net/npm/meshoptimizer/meshopt_decoder.mjs"
     }
   }
   </script>
@@ -251,7 +253,7 @@
         <span class="hidden sm:inline">モデルを開く</span>
         <span class="sm:hidden">開く</span>
       </label>
-      <input id="file-input" type="file" accept=".glb,.gltf,.vrm,.obj,.stl" class="hidden" />
+      <input id="file-input" type="file" accept=".glb,.gltf,.vrm,.vrma,.obj,.stl" class="hidden" />
 
       <!-- サンプルに戻すボタン -->
       <button id="btn-load-sample" type="button" title="サンプルモデルを表示" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition">
@@ -568,6 +570,113 @@
           </div>
         </section>
 
+        <!-- セクション1.5: モデルアニメーション（アニメーション付きGLB/GLTF読込時のみ表示） -->
+        <section id="section-animation" class="hidden bg-slate-800/60 border border-cyan-500/40 rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+              </svg>
+              モデルアニメーション
+            </h2>
+            <button id="btn-anim-toggle" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white transition">
+              一時停止
+            </button>
+          </div>
+
+          <!-- アニメーションクリップ選択 -->
+          <div class="space-y-1">
+            <label for="select-anim-clip" class="block text-[11px] text-slate-400">アニメーションクリップ</label>
+            <select id="select-anim-clip" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500"></select>
+          </div>
+
+          <!-- 再生速度スライダー -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300">再生速度</span>
+              <div class="flex items-center gap-1.5">
+                <span id="val-anim-speed" class="font-mono text-cyan-300">1.0x</span>
+                <button id="btn-anim-speed-reset" type="button" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-300 transition">1.0x</button>
+              </div>
+            </div>
+            <input id="input-anim-speed" type="range" min="0.1" max="2.5" step="0.1" value="1.0" class="w-full" />
+          </div>
+
+          <!-- ループ再生トグル -->
+          <div class="flex items-center justify-between pt-1 border-t border-slate-700/60">
+            <span class="text-xs text-slate-300">ループ再生</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggle-anim-loop" type="checkbox" checked class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-600"></div>
+            </label>
+          </div>
+        </section>
+
+        <!-- セクション1.6: VRMポーズ・立ち姿設定（VRM読込時のみ表示） -->
+        <section id="section-vrm-pose" class="hidden bg-slate-800/60 border border-fuchsia-500/40 rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-fuchsia-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+              </svg>
+              VRM ポーズ・立ち姿
+            </h2>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-950 border border-fuchsia-500/50 text-fuchsia-300 font-medium">VRM</span>
+          </div>
+
+          <!-- ポーズプリセット -->
+          <div class="space-y-1.5">
+            <span class="block text-[11px] text-slate-400">立ち姿・ポーズプリセット</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-vrm-pose="natural" class="btn-vrm-pose py-1.5 rounded-lg bg-fuchsia-600 text-white text-[11px] font-semibold border border-fuchsia-500 transition">自然な立ち姿</button>
+              <button type="button" data-vrm-pose="apose" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">Aポーズ</button>
+              <button type="button" data-vrm-pose="tpose" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">Tポーズ</button>
+              <button type="button" data-vrm-pose="peace" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">ピース ✌️</button>
+              <button type="button" data-vrm-pose="wave" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">手を振る 👋</button>
+              <button type="button" data-vrm-pose="shy" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">もじもじ 🥺</button>
+              <button type="button" data-vrm-pose="armsCrossed" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">腕組み 💪</button>
+              <button type="button" data-vrm-pose="handOnHip" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">腰に手 ✨</button>
+              <button type="button" data-vrm-pose="hero" class="btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition">決めポーズ ⚡</button>
+            </div>
+          </div>
+
+          <!-- 腕の開き具合（衣装貫通防止用微調整） -->
+          <div id="vrm-arm-spread-row" class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300">腕の開き具合</span>
+              <span id="val-vrm-arm-spread" class="font-mono text-fuchsia-300">0°</span>
+            </div>
+            <input id="input-vrm-arm-spread" type="range" min="-10" max="45" step="1" value="0" class="w-full" />
+          </div>
+
+          <!-- 呼吸・まばたきトグル -->
+          <div class="flex items-center justify-between pt-1 border-t border-slate-700/60">
+            <span class="text-xs text-slate-300">自然な呼吸・まばたき</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggle-vrm-idle" type="checkbox" checked class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-fuchsia-600"></div>
+            </label>
+          </div>
+
+          <!-- VRMAモーション適用 -->
+          <div class="space-y-2 pt-2 border-t border-slate-700/60">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-slate-400">VRMA モーション (.vrma)</span>
+              <span id="vrma-status-badge" class="text-[10px] font-mono text-slate-500">未適用</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label for="vrma-file-input" class="flex-1 cursor-pointer py-1.5 px-2.5 rounded-lg bg-fuchsia-600/90 hover:bg-fuchsia-500 text-white text-xs font-semibold text-center transition">
+                VRMA を読み込む
+              </label>
+              <input id="vrma-file-input" type="file" accept=".vrma" class="hidden" />
+              <button id="btn-clear-vrma" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-xs text-slate-200 transition">
+                解除
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-relaxed">※ .vrma ファイルは画面へのドラッグ＆ドロップでも適用できます</p>
+          </div>
+        </section>
+
         <!-- セクション2: 回転コントロール -->
         <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
           <div class="flex items-center justify-between">
@@ -766,7 +875,7 @@
         <!-- 対応形式＆操作ヒント -->
         <div class="text-[11px] text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-1">
           <p class="font-semibold text-slate-300">操作ヒント</p>
-          <p>• 対応形式: <span class="font-mono text-slate-300">.glb / .gltf / .vrm / .obj / .stl</span>（画面へドラッグ＆ドロップで読み込み）</p>
+          <p>• 対応形式: <span class="font-mono text-slate-300">.glb / .gltf / .vrm / .vrma / .obj / .stl</span>（画面へドラッグ＆ドロップで読み込み）</p>
           <p>• マウス左ドラッグ: 視点回転 / 右ドラッグ: 平行移動 / ホイール: ズーム</p>
           <p>• <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-200 font-mono">Space</kbd> キーで回転の再生／一時停止</p>
         </div>
@@ -782,7 +891,7 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
       </svg>
       <p class="text-lg font-bold text-white">3Dモデルをドロップして読み込み</p>
-      <p class="text-xs text-slate-300 mt-1.5">.glb, .gltf, .vrm, .obj, .stl に対応（ローカル処理・送信なし）</p>
+      <p class="text-xs text-slate-300 mt-1.5">.glb, .gltf, .vrm, .vrma, .obj, .stl に対応（ローカル処理・送信なし）</p>
     </div>
   </div>
   <!-- 録画完了プレビューモーダル（動画・GIF両対応） -->
@@ -828,12 +937,13 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+    import { MeshoptDecoder } from 'meshopt_decoder';
     import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
     import { STLLoader } from 'three/addons/loaders/STLLoader.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     import { GIFEncoder, quantize, applyPalette } from 'gifenc';
     import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+    import { VRMAnimationLoaderPlugin, VRMLookAtQuaternionProxy, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 
     // =========================================================================
     // 1. アプリケーション状態管理
@@ -879,7 +989,20 @@
       gifCaptureH: 270,
 
       currentModelName: 'sample',
-      lastExportObjectUrl: null
+      lastExportObjectUrl: null,
+
+      // モデルアニメーション状態
+      animPlaying: true,
+      animSpeed: 1.0,
+      animLoop: true,
+      currentAnimIndex: 0,
+
+      // VRMポーズ・アイドル状態
+      vrmPose: 'natural',                // 'natural' | 'apose' | 'tpose' | ...
+      vrmArmSpreadDeg: 0,                // 腕の開き微調整（度）
+      vrmIdleMotion: true,               // 呼吸・まばたき有効
+      vrmVrmaActive: false,              // VRMAモーション再生中フラグ
+      vrmVrmaName: ''                    // 適用中のVRMAファイル名
     };
 
     // =========================================================================
@@ -957,6 +1080,25 @@
       gifEstFrames: document.getElementById('gif-est-frames'),
       gifEstFileSize: document.getElementById('gif-est-filesize'),
       gifTransparentBadge: document.getElementById('gif-transparent-badge'),
+
+      // モデルアニメーション
+      sectionAnimation: document.getElementById('section-animation'),
+      btnAnimToggle: document.getElementById('btn-anim-toggle'),
+      selectAnimClip: document.getElementById('select-anim-clip'),
+      inputAnimSpeed: document.getElementById('input-anim-speed'),
+      valAnimSpeed: document.getElementById('val-anim-speed'),
+      btnAnimSpeedReset: document.getElementById('btn-anim-speed-reset'),
+      toggleAnimLoop: document.getElementById('toggle-anim-loop'),
+
+      // VRMポーズ・立ち姿
+      sectionVrmPose: document.getElementById('section-vrm-pose'),
+      vrmArmSpreadRow: document.getElementById('vrm-arm-spread-row'),
+      inputVrmArmSpread: document.getElementById('input-vrm-arm-spread'),
+      valVrmArmSpread: document.getElementById('val-vrm-arm-spread'),
+      toggleVrmIdle: document.getElementById('toggle-vrm-idle'),
+      vrmaStatusBadge: document.getElementById('vrma-status-badge'),
+      vrmaFileInput: document.getElementById('vrma-file-input'),
+      btnClearVrma: document.getElementById('btn-clear-vrma'),
 
       // 回転コントロール
       btnTogglePlay: document.getElementById('btn-toggle-play'),
@@ -1356,8 +1498,530 @@
     }
 
     let currentVrm = null;
+    let animationMixer = null;
+    let animationClips = [];
+    let activeAnimAction = null;
+    let vrmIdleElapsed = 0;
+    let vrmBlinkTimer = 2.5;
+    let vrmBlinkPhase = -1;
+
+    // --- モデルアニメーション制御 ---
+    function clearAnimations() {
+      if (animationMixer) {
+        animationMixer.stopAllAction();
+        animationMixer.uncacheRoot(animationMixer.getRoot());
+        animationMixer = null;
+      }
+      animationClips = [];
+      activeAnimAction = null;
+      el.selectAnimClip.innerHTML = '';
+      el.sectionAnimation.classList.add('hidden');
+    }
+
+    function setAnimPlayState(playing) {
+      state.animPlaying = Boolean(playing);
+      el.btnAnimToggle.textContent = state.animPlaying ? '一時停止' : '再生';
+      el.btnAnimToggle.className = state.animPlaying
+        ? 'px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white transition'
+        : 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200 transition';
+    }
+
+    function setAnimSpeed(speed) {
+      const v = Math.max(0.1, Math.min(2.5, Number(speed) || 1.0));
+      state.animSpeed = v;
+      el.inputAnimSpeed.value = String(v);
+      el.valAnimSpeed.textContent = `${v.toFixed(1)}x`;
+    }
+
+    function playAnimationClip(index) {
+      if (!animationMixer || animationClips.length === 0) return;
+      const safeIdx = Math.max(0, Math.min(animationClips.length - 1, Number(index) || 0));
+      state.currentAnimIndex = safeIdx;
+
+      if (activeAnimAction) {
+        activeAnimAction.stop();
+      }
+      const clip = animationClips[safeIdx];
+      const action = animationMixer.clipAction(clip);
+      action.reset();
+      action.setLoop(state.animLoop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+      action.clampWhenFinished = !state.animLoop;
+      action.play();
+      activeAnimAction = action;
+      el.selectAnimClip.value = String(safeIdx);
+    }
+
+    function setupAnimations(rootObj, clips) {
+      clearAnimations();
+      if (!clips || clips.length === 0) return;
+
+      animationMixer = new THREE.AnimationMixer(rootObj);
+      animationClips = clips;
+
+      clips.forEach((clip, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        const dur = Number.isFinite(clip.duration) ? ` (${clip.duration.toFixed(1)}s)` : '';
+        opt.textContent = (clip.name ? clip.name : `アニメーション ${idx + 1}`) + dur;
+        el.selectAnimClip.appendChild(opt);
+      });
+
+      setAnimPlayState(true);
+      setAnimSpeed(1.0);
+      playAnimationClip(0);
+      animationMixer.update(0);
+      el.sectionAnimation.classList.remove('hidden');
+    }
+
+    // --- VRM自然な立ち姿＆プリセットポーズ＆アイドル（呼吸・まばたき）制御 ---
+    const VRM_POSE_IDS = ['natural', 'apose', 'tpose', 'peace', 'wave', 'shy', 'armsCrossed', 'handOnHip', 'hero'];
+
+    function applyVrmPose(vrm, poseName = state.vrmPose, armSpreadDeg = state.vrmArmSpreadDeg, breathWave = 0, idleTime = 0) {
+      if (!vrm || !vrm.humanoid) return;
+      vrm.humanoid.resetNormalizedPose();
+
+      // 表情リセット（ポーズ専用表情は各分岐で上書き）
+      if (vrm.expressionManager) {
+        vrm.expressionManager.setValue('happy', 0);
+      }
+
+      if (poseName === 'tpose') return;
+
+      // VRM 0.x と VRM 1.0 を自動判定（VRM 0.x の Normalized Bone は -Z 正面のため X/Z 軸の回転符号が反転する）
+      const isVrm0 = vrm.meta?.metaVersion === '0';
+      const signXZ = isVrm0 ? -1 : 1;
+
+      const setBoneRot = (name, x, y, z) => {
+        const bone = vrm.humanoid.getNormalizedBoneNode(name);
+        if (bone) bone.rotation.set(x * signXZ, y, z * signXZ);
+      };
+
+      const setRelaxedFingers = (side, scale = 1.0) => {
+        const dir = side === 'left' ? -1 : 1;
+        const curls = [
+          ['Index', 0.18, 0.22, 0.12],
+          ['Middle', 0.24, 0.28, 0.16],
+          ['Ring', 0.30, 0.34, 0.20],
+          ['Little', 0.36, 0.38, 0.22]
+        ];
+        for (const [f, p, m, d] of curls) {
+          setBoneRot(`${side}${f}Proximal`, 0, 0, dir * p * scale);
+          setBoneRot(`${side}${f}Intermediate`, 0, 0, dir * m * scale);
+          setBoneRot(`${side}${f}Distal`, 0, 0, dir * d * scale);
+        }
+        setBoneRot(`${side}ThumbMetacarpal`, 0.08, dir * 0.18, dir * 0.12 * scale);
+        setBoneRot(`${side}ThumbProximal`, 0, dir * 0.10, dir * 0.12 * scale);
+      };
+
+      const setFistFingers = (side) => {
+        const dir = side === 'left' ? -1 : 1;
+        for (const f of ['Index', 'Middle', 'Ring', 'Little']) {
+          setBoneRot(`${side}${f}Proximal`, 0, 0, dir * 1.25);
+          setBoneRot(`${side}${f}Intermediate`, 0, 0, dir * 1.4);
+          setBoneRot(`${side}${f}Distal`, 0, 0, dir * 0.9);
+        }
+        setBoneRot(`${side}ThumbMetacarpal`, 0.2, dir * 0.45, dir * 0.35);
+        setBoneRot(`${side}ThumbProximal`, 0, dir * 0.25, dir * 0.65);
+      };
+
+      const spreadRad = THREE.MathUtils.degToRad(armSpreadDeg || 0);
+      const breath = breathWave || 0;
+
+      if (poseName === 'apose') {
+        const armDrop = Math.max(0.15, Math.min(1.35, 0.78 - spreadRad));
+        setBoneRot('leftUpperArm', 0, 0, -armDrop + breath * 0.015);
+        setBoneRot('rightUpperArm', 0, 0, armDrop - breath * 0.015);
+        setBoneRot('spine', breath * 0.01, 0, 0);
+        setBoneRot('chest', breath * 0.014, 0, 0);
+        return;
+      }
+
+      if (poseName === 'peace') {
+        // かわいいピースサイン
+        setBoneRot('hips', 0, 0.06, -0.02);
+        setBoneRot('spine', -0.02 + breath * 0.012, -0.06, -0.04);
+        setBoneRot('chest', 0.02 + breath * 0.016, -0.04, -0.02);
+        setBoneRot('head', -0.04, 0.08, 0.15);
+
+        // 右腕を顔の横へ上げてピース
+        setBoneRot('rightShoulder', 0, 0, -0.10 + breath * 0.01);
+        setBoneRot('rightUpperArm', -1.15, 0.25, 0.55 - breath * 0.015);
+        setBoneRot('rightLowerArm', 0, 1.85, 0.05);
+        setBoneRot('rightHand', 0.08, -0.12, -0.08);
+        // ピース指（人差し指＆中指を少し開いて伸ばし、他を曲げる）
+        setBoneRot('rightIndexProximal', 0, -0.14, 0);
+        setBoneRot('rightMiddleProximal', 0, 0.14, 0);
+        for (const f of ['Ring', 'Little']) {
+          setBoneRot(`right${f}Proximal`, 0, 0, 1.25);
+          setBoneRot(`right${f}Intermediate`, 0, 0, 1.35);
+          setBoneRot(`right${f}Distal`, 0, 0, 0.85);
+        }
+        setBoneRot('rightThumbMetacarpal', 0.25, 0.55, 0.45);
+        setBoneRot('rightThumbProximal', 0, 0.2, 0.65);
+
+        // 左腕は可愛く軽く曲げて体の横
+        setBoneRot('leftShoulder', 0, 0, -0.05);
+        setBoneRot('leftUpperArm', 0.08, 0.10, -1.10 + breath * 0.015);
+        setBoneRot('leftLowerArm', 0, -0.45, -0.08);
+        setBoneRot('leftHand', 0, 0.08, 0.14);
+        setRelaxedFingers('left', 1.1);
+
+        // 脚（少し可愛く軽やかに）
+        setBoneRot('leftUpperLeg', -0.04, -0.06, 0.04);
+        setBoneRot('rightUpperLeg', 0.06, 0.10, -0.03);
+        setBoneRot('rightLowerLeg', 0.14, 0, 0);
+        setBoneRot('leftFoot', 0, 0, -0.04);
+        setBoneRot('rightFoot', -0.08, 0, 0.03);
+
+        if (vrm.expressionManager) vrm.expressionManager.setValue('happy', 0.35);
+        return;
+      }
+
+      if (poseName === 'wave') {
+        // 明るく手を振るポーズ
+        const waveSwing = state.vrmIdleMotion ? Math.sin(idleTime * 5.2) * 0.22 : 0;
+        setBoneRot('spine', -0.02 + breath * 0.012, 0.05, 0.03);
+        setBoneRot('chest', 0.02 + breath * 0.015, 0.04, 0.02);
+        setBoneRot('head', -0.03, -0.06, -0.14);
+
+        // 右腕を高く挙げて手を振る
+        setBoneRot('rightShoulder', 0, 0, -0.22);
+        setBoneRot('rightUpperArm', -1.25, 0.12, -0.32 - breath * 0.015);
+        setBoneRot('rightLowerArm', 0, 0.95 + waveSwing, 0);
+        setBoneRot('rightHand', 0.05, 0, -0.05 + waveSwing * 0.45);
+        // 指を軽く開いたパー
+        setBoneRot('rightIndexProximal', 0, -0.10, 0.05);
+        setBoneRot('rightMiddleProximal', 0, -0.02, 0.05);
+        setBoneRot('rightRingProximal', 0, 0.06, 0.06);
+        setBoneRot('rightLittleProximal', 0, 0.14, 0.08);
+        setBoneRot('rightThumbMetacarpal', 0, -0.15, -0.1);
+
+        // 左腕は自然に下ろす
+        setBoneRot('leftShoulder', 0, 0, -0.05);
+        setBoneRot('leftUpperArm', 0.06, 0.05, -1.16 + breath * 0.015);
+        setBoneRot('leftLowerArm', 0, -0.30, -0.06);
+        setBoneRot('leftHand', 0, 0.04, 0.08);
+        setRelaxedFingers('left', 1.0);
+
+        setBoneRot('leftUpperLeg', 0, 0.06, 0.035);
+        setBoneRot('rightUpperLeg', -0.04, -0.06, -0.035);
+        setBoneRot('leftFoot', 0, 0, -0.035);
+        setBoneRot('rightFoot', 0, 0, 0.035);
+
+        if (vrm.expressionManager) vrm.expressionManager.setValue('happy', 0.45);
+        return;
+      }
+
+      if (poseName === 'shy') {
+        // もじもじ・内股ポーズ
+        setBoneRot('spine', 0.05 + breath * 0.012, 0.04, 0.03);
+        setBoneRot('chest', 0.03 + breath * 0.015, 0.04, 0.02);
+        setBoneRot('neck', 0.04, 0, 0);
+        setBoneRot('head', 0.08, -0.08, -0.15);
+
+        setBoneRot('leftShoulder', 0, -0.10, -0.08 + breath * 0.01);
+        setBoneRot('rightShoulder', 0, 0.10, 0.08 - breath * 0.01);
+        setBoneRot('leftUpperArm', 0.24, -0.45, -1.04 + breath * 0.015);
+        setBoneRot('rightUpperArm', 0.24, 0.45, 1.04 - breath * 0.015);
+        setBoneRot('leftLowerArm', 0, -1.18, -0.10);
+        setBoneRot('rightLowerArm', 0, 1.18, 0.10);
+        setBoneRot('leftHand', 0.10, 0.10, 0.15);
+        setBoneRot('rightHand', 0.10, -0.10, -0.15);
+        setRelaxedFingers('left', 1.35);
+        setRelaxedFingers('right', 1.35);
+
+        // 内股立ち
+        setBoneRot('leftUpperLeg', 0, -0.16, 0.02);
+        setBoneRot('rightUpperLeg', 0, 0.16, -0.02);
+        setBoneRot('leftLowerLeg', 0.06, 0, 0);
+        setBoneRot('rightLowerLeg', 0.06, 0, 0);
+        setBoneRot('leftFoot', -0.04, 0, -0.02);
+        setBoneRot('rightFoot', -0.04, 0, 0.02);
+        return;
+      }
+
+      if (poseName === 'armsCrossed') {
+        // カッコいい腕組みポーズ
+        setBoneRot('spine', -0.04 + breath * 0.012, -0.06, 0);
+        setBoneRot('chest', -0.04 + breath * 0.016, -0.04, 0);
+        setBoneRot('head', 0.05, 0.10, -0.03);
+
+        setBoneRot('leftShoulder', 0, -0.12, -0.04 + breath * 0.01);
+        setBoneRot('rightShoulder', 0, 0.12, 0.04 - breath * 0.01);
+        setBoneRot('leftUpperArm', 0.36, -0.60, -0.86 + breath * 0.014);
+        setBoneRot('rightUpperArm', 0.22, 0.60, 0.94 - breath * 0.014);
+        setBoneRot('leftLowerArm', 0, -1.78, 0.14);
+        setBoneRot('rightLowerArm', 0, 1.78, -0.14);
+        setBoneRot('leftHand', 0, 0.1, 0.08);
+        setBoneRot('rightHand', 0, -0.1, -0.08);
+        setRelaxedFingers('left', 1.2);
+        setRelaxedFingers('right', 1.2);
+
+        // 堂々とした足幅
+        setBoneRot('leftUpperLeg', 0, 0.14, 0.08);
+        setBoneRot('rightUpperLeg', 0, -0.14, -0.08);
+        setBoneRot('leftFoot', 0, 0, -0.08);
+        setBoneRot('rightFoot', 0, 0, 0.08);
+        return;
+      }
+
+      if (poseName === 'handOnHip') {
+        // モデル立ち・腰に手ポーズ
+        setBoneRot('hips', 0, -0.12, 0.03);
+        setBoneRot('spine', -0.02 + breath * 0.012, 0.10, -0.04);
+        setBoneRot('chest', -0.02 + breath * 0.015, 0.06, -0.02);
+        setBoneRot('head', -0.02, 0.08, 0.05);
+
+        // 右手を腰に当てて肘を張る
+        setBoneRot('rightShoulder', 0, 0, 0.04 - breath * 0.01);
+        setBoneRot('rightUpperArm', -0.35, -0.16, 0.72 - breath * 0.012);
+        setBoneRot('rightLowerArm', 0, 1.65, 0.24);
+        setBoneRot('rightHand', 0, -0.15, -0.32);
+        setRelaxedFingers('right', 1.2);
+
+        // 左腕はスタイリッシュに下ろす
+        setBoneRot('leftShoulder', 0, 0, -0.06);
+        setBoneRot('leftUpperArm', 0.04, 0.06, -1.24 + breath * 0.016);
+        setBoneRot('leftLowerArm', 0, -0.20, -0.05);
+        setBoneRot('leftHand', 0, 0.04, 0.08);
+        setRelaxedFingers('left', 0.9);
+
+        // S字モデル立ちの脚
+        setBoneRot('leftUpperLeg', -0.08, 0.15, 0.06);
+        setBoneRot('leftLowerLeg', 0.08, 0, 0);
+        setBoneRot('rightUpperLeg', 0.04, -0.05, -0.04);
+        setBoneRot('leftFoot', 0, 0, -0.06);
+        setBoneRot('rightFoot', 0, 0, 0.04);
+        return;
+      }
+
+      if (poseName === 'hero') {
+        // ダイナミックな決めポーズ
+        setBoneRot('hips', 0, -0.18, 0);
+        setBoneRot('spine', 0.05 + breath * 0.012, -0.14, 0.02);
+        setBoneRot('chest', 0.03 + breath * 0.016, -0.12, 0.02);
+        setBoneRot('head', -0.06, 0.36, -0.05);
+
+        // 右腕を斜め前に力強く突き出す
+        setBoneRot('rightShoulder', 0, 0.14, -0.08);
+        setBoneRot('rightUpperArm', -0.35, 1.12, 0.18 - breath * 0.015);
+        setBoneRot('rightLowerArm', 0, 0.30, 0);
+        setBoneRot('rightHand', 0, 0, -0.06);
+        setFistFingers('right');
+
+        // 左腕は肘を曲げて後ろへ引く
+        setBoneRot('leftShoulder', 0, -0.12, -0.06);
+        setBoneRot('leftUpperArm', 0.30, -0.45, -0.78 + breath * 0.015);
+        setBoneRot('leftLowerArm', 0, -1.15, 0);
+        setBoneRot('leftHand', 0, 0, 0.08);
+        setFistFingers('left');
+
+        // 前後に開いた安定感のある脚
+        setBoneRot('leftUpperLeg', -0.18, 0.16, 0.12);
+        setBoneRot('leftLowerLeg', 0.18, 0, 0);
+        setBoneRot('rightUpperLeg', 0.15, -0.18, -0.10);
+        setBoneRot('rightLowerLeg', 0.14, 0, 0);
+        setBoneRot('leftFoot', 0, 0, -0.10);
+        setBoneRot('rightFoot', -0.12, 0, 0.08);
+        return;
+      }
+
+      // 'natural': リラックスした自然な立ち姿
+      setBoneRot('leftShoulder', 0, 0, -0.05 + breath * 0.012);
+      setBoneRot('rightShoulder', 0, 0, 0.05 - breath * 0.012);
+
+      const armZ = Math.max(0.25, Math.min(1.42, 1.22 - spreadRad));
+      setBoneRot('leftUpperArm', 0.04, 0.04, -armZ + breath * 0.018);
+      setBoneRot('rightUpperArm', 0.04, -0.04, armZ - breath * 0.018);
+
+      // 肘をわずかに前方へ曲げて自然な腕のラインにする
+      setBoneRot('leftLowerArm', 0, -0.22, -0.06);
+      setBoneRot('rightLowerArm', 0, 0.22, 0.06);
+
+      // 手首の脱力
+      setBoneRot('leftHand', 0, 0.04, 0.08);
+      setBoneRot('rightHand', 0, -0.04, -0.08);
+
+      // 指を軽く丸めてリラックスした手にする
+      setRelaxedFingers('left', 1.0);
+      setRelaxedFingers('right', 1.0);
+
+      // 体幹と首（微細な呼吸の連動）
+      setBoneRot('spine', -0.02 + breath * 0.012, 0, 0);
+      setBoneRot('chest', 0.02 + breath * 0.018, 0, 0);
+      setBoneRot('neck', -0.01 - breath * 0.008, 0, 0);
+
+      // 脚（わずかに自然に開き、つま先を少し外向きに）
+      setBoneRot('leftUpperLeg', 0, 0.06, 0.028);
+      setBoneRot('rightUpperLeg', 0, -0.06, -0.028);
+      setBoneRot('leftFoot', 0, 0, -0.028);
+      setBoneRot('rightFoot', 0, 0, 0.028);
+    }
+
+    function updateVrmPoseUi() {
+      document.querySelectorAll('.btn-vrm-pose').forEach((btn) => {
+        const active = !state.vrmVrmaActive && btn.dataset.vrmPose === state.vrmPose;
+        btn.className = active
+          ? 'btn-vrm-pose py-1.5 rounded-lg bg-fuchsia-600 text-white text-[11px] font-semibold border border-fuchsia-500 transition'
+          : 'btn-vrm-pose py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition';
+      });
+      const canSpread = !state.vrmVrmaActive && (state.vrmPose === 'natural' || state.vrmPose === 'apose');
+      el.vrmArmSpreadRow.classList.toggle('opacity-40', !canSpread);
+      el.inputVrmArmSpread.disabled = !canSpread;
+      el.inputVrmArmSpread.value = String(state.vrmArmSpreadDeg);
+      el.valVrmArmSpread.textContent = `${state.vrmArmSpreadDeg > 0 ? '+' : ''}${state.vrmArmSpreadDeg}°`;
+      el.toggleVrmIdle.checked = state.vrmIdleMotion;
+
+      if (state.vrmVrmaActive) {
+        el.vrmaStatusBadge.textContent = state.vrmVrmaName || '適用中';
+        el.vrmaStatusBadge.className = 'text-[10px] font-mono text-cyan-300 truncate max-w-[160px]';
+        el.btnClearVrma.classList.remove('hidden');
+      } else {
+        el.vrmaStatusBadge.textContent = '未適用';
+        el.vrmaStatusBadge.className = 'text-[10px] font-mono text-slate-500';
+        el.btnClearVrma.classList.add('hidden');
+      }
+    }
+
+    function clearVrma(restorePose = true) {
+      if (!state.vrmVrmaActive) return;
+      state.vrmVrmaActive = false;
+      state.vrmVrmaName = '';
+      clearAnimations();
+      if (currentVrm) {
+        if (currentVrm.expressionManager) {
+          currentVrm.expressionManager.setValue('happy', 0);
+          currentVrm.expressionManager.setValue('blink', 0);
+        }
+        if (restorePose) {
+          applyVrmPose(currentVrm, state.vrmPose, state.vrmArmSpreadDeg, 0, vrmIdleElapsed);
+          currentVrm.update(0);
+        }
+      }
+      updateVrmPoseUi();
+    }
+
+    async function loadVrmaFile(file) {
+      if (!file) return;
+      if (!currentVrm) {
+        showToast('先に VRM モデル (.vrm) を読み込んでから .vrma を適用してください', 'error');
+        return;
+      }
+
+      el.loadingText.textContent = `${file.name} (VRMA) を適用中...`;
+      el.loadingOverlay.classList.remove('hidden');
+
+      const url = URL.createObjectURL(file);
+      try {
+        await MeshoptDecoder.ready;
+        const loader = createGLTFLoader();
+        loader.register((parser) => new VRMAnimationLoaderPlugin(parser));
+        const gltf = await loader.loadAsync(url);
+        const vrmAnimations = gltf.userData.vrmAnimations;
+
+        if (!vrmAnimations || vrmAnimations.length === 0) {
+          showToast('この .vrma ファイルには再生可能な VRM アニメーションが含まれていません', 'error');
+          return;
+        }
+
+        // LookAt トラック対応用プロキシを必要に応じてアタッチ
+        if (currentVrm.lookAt && !currentVrm.scene.getObjectByName('__vrmLookAtProxy')) {
+          const lookAtProxy = new VRMLookAtQuaternionProxy(currentVrm.lookAt);
+          lookAtProxy.name = '__vrmLookAtProxy';
+          currentVrm.scene.add(lookAtProxy);
+        }
+
+        // 既存ポーズ＆表情を一旦リセットしてから VRMA クリップを生成・適用
+        currentVrm.humanoid.resetNormalizedPose();
+        if (currentVrm.expressionManager) {
+          currentVrm.expressionManager.setValue('happy', 0);
+          currentVrm.expressionManager.setValue('blink', 0);
+        }
+        currentVrm.update(0);
+
+        const baseName = file.name.replace(/\.[^/.]+$/, '');
+        const clips = vrmAnimations.map((vrmAnim, idx) => {
+          const clip = createVRMAnimationClip(vrmAnim, currentVrm);
+          if (!clip.name || clip.name === 'Clip') {
+            clip.name = vrmAnimations.length > 1 ? `${baseName} #${idx + 1}` : baseName;
+          }
+          return clip;
+        });
+
+        state.vrmVrmaActive = true;
+        state.vrmVrmaName = file.name;
+        setupAnimations(currentVrm.scene, clips);
+        currentVrm.update(0);
+        updateVrmPoseUi();
+
+        showToast(`VRMA モーション「${file.name}」を適用しました`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(`VRMA の読み込みに失敗しました: ${err.message || err}`, 'error');
+      } finally {
+        URL.revokeObjectURL(url);
+        el.loadingOverlay.classList.add('hidden');
+      }
+    }
+
+    function setVrmPose(poseName) {
+      if (!VRM_POSE_IDS.includes(poseName)) return;
+      if (state.vrmVrmaActive) {
+        clearVrma(false);
+      }
+      state.vrmPose = poseName;
+      updateVrmPoseUi();
+      if (currentVrm) {
+        applyVrmPose(currentVrm, state.vrmPose, state.vrmArmSpreadDeg, 0, vrmIdleElapsed);
+        currentVrm.update(0);
+      }
+    }
+
+    function updateVrmIdle(vrm, dt) {
+      if (!vrm) return;
+      // VRMA モーション再生中はボーン・表情の上書きを行わない
+      if (state.vrmVrmaActive) return;
+      if (!state.vrmIdleMotion) {
+        if (vrm.expressionManager) {
+          vrm.expressionManager.setValue('blink', 0);
+        }
+        return;
+      }
+
+      vrmIdleElapsed += dt;
+      const breathWave = Math.sin(vrmIdleElapsed * 1.55);
+      if (state.vrmPose !== 'tpose') {
+        applyVrmPose(vrm, state.vrmPose, state.vrmArmSpreadDeg, breathWave, vrmIdleElapsed);
+      }
+
+      if (vrm.expressionManager) {
+        if (vrmBlinkPhase < 0) {
+          vrmBlinkTimer -= dt;
+          if (vrmBlinkTimer <= 0) {
+            vrmBlinkPhase = 0;
+            vrmBlinkTimer = 2.8 + Math.random() * 2.8;
+          }
+        } else {
+          vrmBlinkPhase += dt / 0.16;
+          if (vrmBlinkPhase >= 1) {
+            vrmBlinkPhase = -1;
+            vrm.expressionManager.setValue('blink', 0);
+          } else {
+            vrm.expressionManager.setValue('blink', Math.sin(vrmBlinkPhase * Math.PI));
+          }
+        }
+      }
+    }
 
     function clearCurrentModel() {
+      clearAnimations();
+      state.vrmVrmaActive = false;
+      state.vrmVrmaName = '';
+      el.sectionVrmPose.classList.add('hidden');
+      vrmIdleElapsed = 0;
+      vrmBlinkTimer = 2.5;
+      vrmBlinkPhase = -1;
+
       if (currentVrm) {
         try {
           VRMUtils.deepDispose(currentVrm.scene);
@@ -1387,7 +2051,7 @@
       }
     }
 
-    function installModel(object, displayName, rawName, vrmInstance = null) {
+    function installModel(object, displayName, rawName, vrmInstance = null, animations = []) {
       clearCurrentModel();
       currentVrm = vrmInstance;
 
@@ -1395,13 +2059,27 @@
       setPivot(0, 0, 0);
       applyTurntableAngle(0);
 
-      // モデルの全メッシュで影の投影・受影を有効化
+      // モデルの全メッシュで影の投影・受影を有効化（スキンメッシュはアニメーション時のカリング消失を防止）
       object.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = true;
           obj.receiveShadow = true;
+          if (obj.isSkinnedMesh) {
+            obj.frustumCulled = false;
+          }
         }
       });
+
+      // VRMの場合は自然な立ち姿UIを表示
+      if (vrmInstance) {
+        updateVrmPoseUi();
+        el.sectionVrmPose.classList.remove('hidden');
+      }
+
+      // アニメーション付きGLB/GLTFの場合はミキサーを初期化して自動再生
+      if (animations && animations.length > 0) {
+        setupAnimations(object, animations);
+      }
 
       // モデルの元々の原点(0,0,0)を回転中心に維持したまま、表示スケールのみ正規化
       object.updateMatrixWorld(true);
@@ -1491,28 +2169,183 @@
       installModel(group, 'サンプル: アストロラーベ・アーティファクト', 'sample_astrolabe');
     }
 
+    // GLB内の EXT_meshopt_compression の byteOffset ズレを自動検出・修復する
+    // （一部エクスポーター/再梱包ツールで画像データ分だけオフセットがズレる不具合への対策）
+    async function repairGlbMeshoptOffsetsIfNeeded(file) {
+      try {
+        const headerBuf = await file.slice(0, 20).arrayBuffer();
+        if (headerBuf.byteLength < 20) return null;
+        const hdr = new DataView(headerBuf);
+        if (hdr.getUint32(0, true) !== 0x46546c67 || hdr.getUint32(4, true) !== 2) return null;
+        const jsonLen = hdr.getUint32(12, true);
+        const jsonType = hdr.getUint32(16, true);
+        if (jsonType !== 0x4e4f534a || jsonLen <= 0 || 20 + jsonLen + 8 > file.size) return null;
+
+        const jsonBytes = await file.slice(20, 20 + jsonLen).arrayBuffer();
+        const gltf = JSON.parse(new TextDecoder('utf-8').decode(jsonBytes));
+        const bufferViews = gltf.bufferViews;
+        if (!Array.isArray(bufferViews) || bufferViews.length === 0) return null;
+
+        const meshoptEntries = [];
+        for (let i = 0; i < bufferViews.length; i++) {
+          const ext = bufferViews[i]?.extensions?.EXT_meshopt_compression;
+          if (ext && (ext.buffer === undefined || ext.buffer === 0)) {
+            meshoptEntries.push({ index: i, bv: bufferViews[i], ext });
+          }
+        }
+        if (meshoptEntries.length === 0) return null;
+
+        const binChunkHeaderOffset = 20 + jsonLen;
+        const binHdrBuf = await file.slice(binChunkHeaderOffset, binChunkHeaderOffset + 8).arrayBuffer();
+        const binHdr = new DataView(binHdrBuf);
+        const binLen = binHdr.getUint32(0, true);
+        const binType = binHdr.getUint32(4, true);
+        if (binType !== 0x004e4942) return null;
+        const binDataStart = binChunkHeaderOffset + 8;
+
+        await MeshoptDecoder.ready;
+
+        // 検証用に最も出力サイズの小さい meshopt bufferView を選ぶ
+        const probe = meshoptEntries.reduce((min, cur) => {
+          const minSize = min.ext.count * min.ext.byteStride;
+          const curSize = cur.ext.count * cur.ext.byteStride;
+          return curSize < minSize ? cur : min;
+        }, meshoptEntries[0]);
+
+        const tryDecodeAt = async (entry, shift) => {
+          const off = (entry.ext.byteOffset || 0) + shift;
+          const len = entry.ext.byteLength;
+          if (off < 0 || off + len > binLen) return false;
+          const sliceBuf = await file.slice(binDataStart + off, binDataStart + off + len).arrayBuffer();
+          const src = new Uint8Array(sliceBuf);
+          const dst = new Uint8Array(entry.ext.count * entry.ext.byteStride);
+          try {
+            MeshoptDecoder.decodeGltfBuffer(dst, entry.ext.count, entry.ext.byteStride, src, entry.ext.mode, entry.ext.filter);
+            return true;
+          } catch {
+            return false;
+          }
+        };
+
+        // 元のオフセットで正常にデコードできる場合は修復不要
+        if (await tryDecodeAt(probe, 0)) return null;
+
+        const align4 = (n) => (n + 3) & ~3;
+        const lastMeshoptEnd = Math.max(
+          ...meshoptEntries.map((e) => align4((e.ext.byteOffset || 0) + e.ext.byteLength))
+        );
+        const firstMeshoptIdx = meshoptEntries[0].index;
+        const lastMeshoptIdx = meshoptEntries[meshoptEntries.length - 1].index;
+
+        const candidates = new Set();
+
+        // 候補1: meshopt群より後にある通常bufferViewの開始位置との差分
+        for (let i = lastMeshoptIdx + 1; i < bufferViews.length; i++) {
+          const bv = bufferViews[i];
+          if (!bv.extensions?.EXT_meshopt_compression && (bv.buffer === undefined || bv.buffer === 0)) {
+            const diff = (bv.byteOffset || 0) - lastMeshoptEnd;
+            if (diff > 0) candidates.add(diff);
+            break;
+          }
+        }
+
+        // 候補2: meshopt群より前にある通常bufferView群の終了位置
+        let preNormalEnd = 0;
+        for (let i = 0; i < firstMeshoptIdx; i++) {
+          const bv = bufferViews[i];
+          if (!bv.extensions?.EXT_meshopt_compression && (bv.buffer === undefined || bv.buffer === 0)) {
+            preNormalEnd = Math.max(preNormalEnd, align4((bv.byteOffset || 0) + bv.byteLength));
+          }
+        }
+        if (preNormalEnd > 0) candidates.add(preNormalEnd);
+
+        // 候補3: バイナリチャンク末尾との差分
+        if (binLen > lastMeshoptEnd) {
+          candidates.add(binLen - lastMeshoptEnd);
+        }
+
+        let validShift = 0;
+        for (const shift of candidates) {
+          const allInRange = meshoptEntries.every((e) => {
+            const off = (e.ext.byteOffset || 0) + shift;
+            return off >= 0 && off + e.ext.byteLength <= binLen;
+          });
+          if (!allInRange) continue;
+          if (await tryDecodeAt(probe, shift)) {
+            if (probe === meshoptEntries[0] || (await tryDecodeAt(meshoptEntries[0], shift))) {
+              validShift = shift;
+              break;
+            }
+          }
+        }
+
+        if (!validShift) return null;
+
+        for (const entry of meshoptEntries) {
+          entry.ext.byteOffset = (entry.ext.byteOffset || 0) + validShift;
+          if (!entry.bv.byteLength) {
+            entry.bv.byteLength = entry.ext.count * entry.ext.byteStride;
+          }
+        }
+
+        const encodedJson = new TextEncoder().encode(JSON.stringify(gltf));
+        const paddedJsonLen = align4(encodedJson.byteLength);
+        const binChunkBlob = file.slice(binChunkHeaderOffset);
+        const newTotalLen = 12 + 8 + paddedJsonLen + binChunkBlob.size;
+
+        const headerAndJson = new Uint8Array(12 + 8 + paddedJsonLen);
+        const dv = new DataView(headerAndJson.buffer);
+        dv.setUint32(0, 0x46546c67, true);
+        dv.setUint32(4, 2, true);
+        dv.setUint32(8, newTotalLen, true);
+        dv.setUint32(12, paddedJsonLen, true);
+        dv.setUint32(16, 0x4e4f534a, true);
+        headerAndJson.set(encodedJson, 20);
+        for (let i = 20 + encodedJson.byteLength; i < headerAndJson.byteLength; i++) {
+          headerAndJson[i] = 0x20;
+        }
+
+        console.info(`[GLB Auto-Repair] EXT_meshopt_compression offset shifted by +${validShift} bytes`);
+        return {
+          blob: new Blob([headerAndJson, binChunkBlob], { type: 'model/gltf-binary' }),
+          shift: validShift
+        };
+      } catch (e) {
+        console.warn('GLB meshopt repair check skipped:', e);
+        return null;
+      }
+    }
+
     async function loadModelFile(file) {
       if (!file) return;
       const ext = file.name.split('.').pop().toLowerCase();
+      if (ext === 'vrma') {
+        await loadVrmaFile(file);
+        return;
+      }
       if (!['glb', 'gltf', 'vrm', 'obj', 'stl'].includes(ext)) {
-        showToast('非対応のファイル形式です（.glb / .gltf / .vrm / .obj / .stl に対応）', 'error');
+        showToast('非対応のファイル形式です（.glb / .gltf / .vrm / .vrma / .obj / .stl に対応）', 'error');
         return;
       }
 
       el.loadingText.textContent = `${file.name} を読み込み中...`;
       el.loadingOverlay.classList.remove('hidden');
 
-      const url = URL.createObjectURL(file);
+      let url = URL.createObjectURL(file);
+      let repairedGlb = false;
       try {
         let modelObj = null;
         let vrmInstance = null;
+        let loadedAnimations = [];
 
         if (ext === 'vrm') {
           // @pixiv/three-vrm によるMToonシェーダー・SpringBone（揺れもの）対応読み込み
+          await MeshoptDecoder.ready;
           const loader = createGLTFLoader();
           loader.register((parser) => new VRMLoaderPlugin(parser));
           const gltf = await loader.loadAsync(url);
           const vrm = gltf.userData.vrm;
+          loadedAnimations = gltf.animations || [];
 
           if (vrm) {
             VRMUtils.removeUnnecessaryVertices(gltf.scene);
@@ -1521,15 +2354,30 @@
             vrm.scene.traverse((obj) => {
               obj.frustumCulled = false;
             });
+            // 読み込み時に自然な立ち姿を適用し、その状態でバウンディングボックスを算出する
+            state.vrmPose = 'natural';
+            state.vrmArmSpreadDeg = 0;
+            applyVrmPose(vrm, 'natural', 0, 0);
+            vrm.update(0);
             vrmInstance = vrm;
             modelObj = vrm.scene;
           } else {
             modelObj = gltf.scene;
           }
         } else if (ext === 'glb' || ext === 'gltf') {
+          await MeshoptDecoder.ready;
+          if (ext === 'glb') {
+            const repaired = await repairGlbMeshoptOffsetsIfNeeded(file);
+            if (repaired) {
+              URL.revokeObjectURL(url);
+              url = URL.createObjectURL(repaired.blob);
+              repairedGlb = true;
+            }
+          }
           const loader = createGLTFLoader();
           const gltf = await loader.loadAsync(url);
           modelObj = gltf.scene;
+          loadedAnimations = gltf.animations || [];
         } else if (ext === 'obj') {
           const loader = new OBJLoader();
           modelObj = await loader.loadAsync(url);
@@ -1546,12 +2394,20 @@
         }
 
         if (modelObj) {
-          const label = vrmInstance ? `${file.name} (VRM: MToon/揺れもの有効)` : file.name;
-          installModel(modelObj, label, file.name, vrmInstance);
+          const hasAnim = loadedAnimations.length > 0;
+          const vrmVer = vrmInstance ? (vrmInstance.meta?.metaVersion === '0' ? 'VRM 0.x' : 'VRM 1.0') : '';
+          const label = vrmInstance
+            ? `${file.name} (${vrmVer}: 自然な立ち姿・揺れもの有効)`
+            : hasAnim
+              ? `${file.name} (アニメーション ${loadedAnimations.length}件 再生中)`
+              : file.name;
+          installModel(modelObj, label, file.name, vrmInstance, loadedAnimations);
           showToast(
             vrmInstance
-              ? `${file.name} をVRMモード（MToon・揺れもの対応）で読み込みました`
-              : `${file.name} を読み込みました`,
+              ? `${file.name} を ${vrmVer} モード（自然な立ち姿・揺れもの対応）で読み込みました`
+              : hasAnim
+                ? `${file.name} を読み込み、アニメーション（${loadedAnimations.length}件）を再生開始しました${repairedGlb ? '（圧縮オフセット自動修復済）' : ''}`
+                : `${file.name} を読み込みました${repairedGlb ? '（圧縮オフセット自動修復済）' : ''}`,
             'success'
           );
         }
@@ -2146,7 +3002,14 @@
 
           const angle = startAngle + dir * (360 * (i / totalFrames));
           applyTurntableAngle(angle);
-          if (currentVrm) currentVrm.update(delayMs / 1000);
+          const stepSec = delayMs / 1000;
+          if (animationMixer && state.animPlaying) {
+            animationMixer.update(stepSec * state.animSpeed);
+          }
+          if (currentVrm) {
+            updateVrmIdle(currentVrm, stepSec);
+            currentVrm.update(stepSec);
+          }
           controls.update();
           renderer.render(scene, camera);
 
@@ -2404,6 +3267,69 @@
       applyGifPreset('custom');
     });
 
+    // モデルアニメーション制御
+    el.btnAnimToggle.addEventListener('click', () => {
+      const nextPlaying = !state.animPlaying;
+      if (nextPlaying && activeAnimAction && !state.animLoop) {
+        const clip = activeAnimAction.getClip();
+        if (clip && activeAnimAction.time >= clip.duration) {
+          activeAnimAction.reset().play();
+        }
+      }
+      setAnimPlayState(nextPlaying);
+    });
+    el.selectAnimClip.addEventListener('change', (e) => {
+      playAnimationClip(Number(e.target.value));
+      if (!state.animPlaying) setAnimPlayState(true);
+    });
+    el.inputAnimSpeed.addEventListener('input', (e) => {
+      setAnimSpeed(e.target.value);
+    });
+    el.btnAnimSpeedReset.addEventListener('click', () => {
+      setAnimSpeed(1.0);
+    });
+    el.toggleAnimLoop.addEventListener('change', (e) => {
+      state.animLoop = e.target.checked;
+      if (activeAnimAction) {
+        activeAnimAction.setLoop(state.animLoop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+        activeAnimAction.clampWhenFinished = !state.animLoop;
+        if (state.animLoop && !activeAnimAction.isRunning()) {
+          activeAnimAction.reset().play();
+        }
+      }
+    });
+
+    // VRMポーズ・立ち姿制御
+    document.querySelectorAll('.btn-vrm-pose').forEach((btn) => {
+      btn.addEventListener('click', () => setVrmPose(btn.dataset.vrmPose));
+    });
+    el.inputVrmArmSpread.addEventListener('input', (e) => {
+      state.vrmArmSpreadDeg = Number(e.target.value) || 0;
+      el.valVrmArmSpread.textContent = `${state.vrmArmSpreadDeg > 0 ? '+' : ''}${state.vrmArmSpreadDeg}°`;
+      if (currentVrm && state.vrmPose !== 'tpose') {
+        applyVrmPose(currentVrm, state.vrmPose, state.vrmArmSpreadDeg, 0);
+        currentVrm.update(0);
+      }
+    });
+    el.toggleVrmIdle.addEventListener('change', (e) => {
+      state.vrmIdleMotion = e.target.checked;
+      if (currentVrm && !state.vrmIdleMotion && !state.vrmVrmaActive) {
+        applyVrmPose(currentVrm, state.vrmPose, state.vrmArmSpreadDeg, 0);
+        if (currentVrm.expressionManager) currentVrm.expressionManager.setValue('blink', 0);
+        currentVrm.update(0);
+      }
+    });
+    el.vrmaFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        loadVrmaFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+    el.btnClearVrma.addEventListener('click', () => {
+      clearVrma(true);
+      showToast('VRMA モーションを解除し、ポーズに戻しました', 'info');
+    });
+
     // 回転コントロール
     el.btnTogglePlay.addEventListener('click', () => setPlayState(!state.isPlaying));
     el.btnHudPlay.addEventListener('click', () => setPlayState(!state.isPlaying));
@@ -2555,8 +3481,14 @@
         }
       }
 
-      // VRMの揺れもの（SpringBone）および表情・LookAt更新
+      // モデル内蔵アニメーション（GLB / GLTF等）の更新
+      if (animationMixer && state.animPlaying) {
+        animationMixer.update(dt * state.animSpeed);
+      }
+
+      // VRMの自然な立ち姿アイドル（呼吸・まばたき）＆揺れもの（SpringBone）更新
       if (currentVrm) {
+        updateVrmIdle(currentVrm, dt);
         currentVrm.update(dt);
       }
 
